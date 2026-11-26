@@ -198,7 +198,15 @@
   :config
   (setq vterm-term-environment-variable "xterm-256color")
   (setq vterm-keymap-exceptions
-        (delete "C-k" vterm-keymap-exceptions)))
+		'("<f1>" "<f2>" "C-c" "C-x" "C-u" "C-g" "C-l" "M-x" "M-o" "C-v" "M-v" "C-y" "M-y" "C-k"))
+  ;; (setq vterm-keymap-exceptions
+  ;;       (delete "C-k" vterm-keymap-exceptions))
+  )
+
+(use-package indent-bars
+  :hook (yaml-mode . indent-bars-mode) ; yaml-modeなどで有効化
+  :config
+  (require 'indent-bars-ts))
 
 (provide 'ui)
 ;;; ui.el ends here

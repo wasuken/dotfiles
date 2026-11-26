@@ -65,18 +65,94 @@
   (add-to-list 'auto-mode-alist '("\\.md\\'" . markdown-mode))
   (setq markdown-command "cmark"))
 
-;; md-mermaid - Markdown内Mermaidのインラインプレビュー
-(use-package md-mermaid
-  :straight (:host github :repo "ahmetus/md-mermaid")
-  :after markdown-mode
-  :config
-  (setq md-mermaid-live--resolved-snippet
-        (expand-file-name "straight/repos/md-mermaid/scripts/md_mermaid_snippet.py"
-                          user-emacs-directory))
-  (setenv "PATH" (concat (expand-file-name "~/.asdf/shims") ":" (getenv "PATH")))
-  (setq exec-path (cons (expand-file-name "~/.asdf/shims") exec-path))
-  (md-mermaid-keybindings-mode 1)
-  )
+;; Markdownをブラウザでプレビュー(marked + mermaid、保存で自動更新)
+;; 実体: ~/.emacs.d/md-preview/{server.py,viewer.html}
+;; キー: C-c C-c b (標準の C-c C-c p = cmark プレビューも残す)
+(defvar my/md-preview-dir (expand-file-name "md-preview/" user-emacs-directory))
+(defvar my/md-preview-port 8765)
+(defvar my/md-preview--proc nil)
+(defvar my/md-preview--root nil)
+(defvar my/md-preview--tmp-dir nil
+  "TRAMPバッファのコピーを置くローカル一時ディレクトリ.")
+(defvar-local my/md-preview--tmp-copy nil
+  "このバッファのローカルコピーのパス(リモートファイル用).")
+
+;; ewwはJSが動かないので、プレビューは外部ブラウザで開く
+(defvar my/md-preview-browser-function
+  (if (getenv "WSL_DISTRO_NAME")
+      ;; WSL: Windows側のChromeを直接呼ぶ
+      (lambda (url &rest _)
+        (call-process "/mnt/c/Program Files/Google/Chrome/Application/chrome.exe"
+                      nil 0 nil url))
+    ;; それ以外: Linux側のChrome/Chromium
+    #'browse-url-chrome)
+  "Markdownプレビューを開くブラウザ関数(Chrome).")
+
+(defun my/md-preview--port-open-p ()
+  "プレビューサーバのポートに接続できるか."
+  (condition-case nil
+      (progn (delete-process
+              (open-network-stream "md-preview-probe" nil
+                                   "127.0.0.1" my/md-preview-port))
+             t)
+    (error nil)))
+
+(defun my/md-preview--ensure-server (root)
+  "ROOT を配信するプレビューサーバを用意する(ディレクトリが変わったら再起動)."
+  (unless (and (process-live-p my/md-preview--proc)
+               (equal root my/md-preview--root))
+    (when (process-live-p my/md-preview--proc)
+      (delete-process my/md-preview--proc))
+    (setq my/md-preview--root root
+          my/md-preview--proc
+          (start-process "md-preview" "*md-preview*"
+                         (or (executable-find "python3") "python3")
+                         (expand-file-name "server.py" my/md-preview-dir)
+                         (number-to-string my/md-preview-port)
+                         root))
+    (set-process-query-on-exit-flag my/md-preview--proc nil)
+    ;; 起動完了まで最大2秒待つ
+    (let ((tries 0))
+      (while (and (< tries 20) (not (my/md-preview--port-open-p)))
+        (sleep-for 0.1)
+        (setq tries (1+ tries))))))
+
+(defun my/md-preview--sync-copy ()
+  "リモートバッファの内容をローカルコピーへ書き出す."
+  (when my/md-preview--tmp-copy
+    (save-restriction
+      (widen)
+      (write-region (point-min) (point-max) my/md-preview--tmp-copy nil 'silent))))
+
+(defun my/md-preview--source ()
+  "配信するローカルの (ROOT . ファイル名) を返す.
+リモートファイル(TRAMP)は一時ディレクトリにコピーして、そちらを配信する."
+  (let ((name (file-name-nondirectory buffer-file-name)))
+    (if (not (file-remote-p buffer-file-name))
+        (cons (file-name-directory buffer-file-name) name)
+      (unless (and my/md-preview--tmp-dir (file-directory-p my/md-preview--tmp-dir))
+        (setq my/md-preview--tmp-dir (make-temp-file "md-preview-" t)))
+      (let ((dir (expand-file-name (md5 buffer-file-name) my/md-preview--tmp-dir)))
+        (make-directory dir t)
+        (setq my/md-preview--tmp-copy (expand-file-name name dir))
+        (my/md-preview--sync-copy)
+        (add-hook 'after-save-hook #'my/md-preview--sync-copy nil t)
+        (cons (file-name-as-directory dir) name)))))
+
+(defun my/md-preview-browser ()
+  "現在のMarkdownを外部ブラウザでプレビューする(TRAMPのリモートファイルも可)."
+  (interactive)
+  (unless buffer-file-name (user-error "ファイルに保存してから実行して"))
+  (when (buffer-modified-p) (save-buffer))
+  (let ((src (my/md-preview--source)))
+    (my/md-preview--ensure-server (car src))
+    (let ((browse-url-browser-function my/md-preview-browser-function))
+      (browse-url (format "http://127.0.0.1:%d/__viewer__/?f=%s"
+                          my/md-preview-port
+                          (url-hexify-string (cdr src)))))))
+
+(with-eval-after-load 'markdown-mode
+  (define-key markdown-mode-command-map (kbd "b") #'my/md-preview-browser))
 
 ;; Org
 (use-package org

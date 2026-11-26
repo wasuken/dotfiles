@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="/">
+<title>preview</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { max-width: 860px; margin: 2rem auto; padding: 0 1rem; font: 16px/1.7 system-ui, "Noto Sans JP", sans-serif; }
+  h1, h2 { border-bottom: 1px solid #8884; padding-bottom: .3em; }
+  pre { background: #8881; padding: 1em; overflow: auto; border-radius: 6px; }
+  code { background: #8882; padding: .1em .35em; border-radius: 4px; font-size: 90%; }
+  pre code { background: none; padding: 0; }
+  pre.mermaid { background: none; text-align: center; }
+  table { border-collapse: collapse; }
+  th, td { border: 1px solid #8886; padding: .4em .8em; }
+  blockquote { margin-left: 0; padding-left: 1em; border-left: 4px solid #8886; opacity: .85; }
+  img { max-width: 100%; }
+</style>
+</head>
+<body>
+<article id="out"></article>
+<script type="module">
+import { marked } from "https://cdn.jsdelivr.net/npm/marked@15/lib/marked.esm.js";
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+
+const f = new URLSearchParams(location.search).get("f");
+const out = document.getElementById("out");
+document.title = f ?? "preview";
+
+const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "default" });
+
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+marked.use({
+  renderer: {
+    code({ text, lang }) {
+      if (lang === "mermaid") return `<pre class="mermaid">${esc(text)}</pre>`;
+      return false; // 既定の描画
+    },
+  },
+});
+
+// denoteのYAMLフロントマターは表示から外す
+const stripFrontMatter = (t) => t.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, "");
+
+let last = null;
+async function tick() {
+  try {
+    const r = await fetch(f, { cache: "no-store" });
+    if (!r.ok) return;
+    const text = await r.text();
+    if (text === last) return;
+    last = text;
+    const y = window.scrollY;
+    out.innerHTML = marked.parse(stripFrontMatter(text));
+    try {
+      await mermaid.run({ nodes: out.querySelectorAll("pre.mermaid") });
+    } catch (e) {
+      console.error(e); // 構文エラーはmermaid側がエラー図を出す
+    }
+    window.scrollTo(0, y);
+  } catch (e) { /* サーバ停止中などは黙って待つ */ }
+}
+tick();
+setInterval(tick, 1000);
+</script>
+</body>
+</html>

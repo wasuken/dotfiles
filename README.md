@@ -126,3 +126,68 @@ Sway のセットアップは Linux 向け。macOS で `setup.sh` を一括実�
 ```sh
 sh -n setup.sh
 ```
+
+## セットアップ
+
+このセクションは Centaur の自動 clone スクリプト追加後の手順。上の「別の端末への適用」にある Centaur の手動準備は、以下の初回セットアップではスクリプトが担当する。対象は Arch Linux と macOS。
+
+### 前提コマンド
+
+スクリプトは `command -v` で PATH 上の有無だけを確認し、バージョンは確認しない。以下の目安は [Centaur README](https://github.com/seagle0128/.emacs.d#readme) と [LazyVim Requirements](https://www.lazyvim.org/#%EF%B8%8F-requirements) に基づく。バージョンの「未確認」は、この2つの資料から最低バージョンを確認できなかったもの。
+
+| コマンド | バージョンの目安 | 用途・根拠 |
+| --- | --- | --- |
+| `git` | 2.19.0 以上 | Centaur の clone、LazyVim のプラグイン取得。LazyVim 要件 |
+| `emacs` | 28.1 以上 | Centaur の起動。Centaur README |
+| `nvim` | 0.11.2 以上、LuaJIT ビルド | LazyVim の起動。LazyVim 要件 |
+| `rg` | 未確認 | 全文検索。LazyVim の任意ツール ripgrep |
+| `fd` | 未確認 | ファイル検索。LazyVim の任意ツール |
+| `curl` | 未確認 | blink.cmp 用。LazyVim 要件 |
+| `tree-sitter` | 未確認 | nvim-treesitter 用 CLI。LazyVim 要件。利用するプラグイン版の要件も参照 |
+| `cc` または `gcc` | 未確認 | nvim-treesitter 用 C コンパイラ。LazyVim 要件 |
+
+セットアップの実行には `chezmoi` も必要（最低バージョンは未確認、スクリプト内のチェック対象外）。上記の任意ツールも、不在時は警告対象に含める。
+
+### Arch Linux
+
+以下は利用者が実行するインストール例。このリポジトリのスクリプトは実行しない。
+
+```sh
+sudo pacman -Syu --needed chezmoi git emacs neovim ripgrep fd curl gcc tree-sitter-cli
+```
+
+`rg` のパッケージ名は `ripgrep`、`tree-sitter` コマンドのパッケージ名は `tree-sitter-cli`。パッケージ情報は [Arch Linux Packages](https://archlinux.org/packages/) を参照。
+
+### macOS（Homebrew）
+
+Homebrew と Command Line Tools が導入済みであることを前提にする。以下も利用者が実行する例。
+
+```sh
+brew install chezmoi git emacs neovim ripgrep fd curl tree-sitter-cli
+```
+
+C コンパイラは Command Line Tools の `cc` を使用する。未導入なら `xcode-select --install` で導入し、案内に従う。`curl` など PATH に追加が必要な場合は Homebrew のインストール後の案内に従う。パッケージ情報は [Homebrew Formulae](https://formulae.brew.sh/formula/) を参照。
+
+### 初回セットアップの流れ
+
+1. 上記の前提コマンドを用意し、PATH と必要なバージョンを確認する。
+2. `<リポジトリURL>` をこの dotfiles リポジトリの URL に置き換えて実行する。
+
+   ```sh
+   chezmoi init --apply <リポジトリURL>
+   ```
+
+3. `emacs` と `nvim` をそれぞれ起動する。初回起動時に Centaur と LazyVim がパッケージを自動でインストールするため、ネットワーク接続が必要。
+
+既存リポジトリをすでに `sourceDir` に設定している端末では、新しく init する必要はない。`chezmoi diff` で実行予定を確認し、利用者が `chezmoi apply` する。
+
+`home/.chezmoiscripts/run_once_before_00-clone-centaur.sh` はファイル配置より前に動き、Centaur を `~/.emacs.d` に shallow clone する。その後 chezmoi が `custom-post.el` を同じディレクトリに配置する。
+
+- `git` が PATH に無い場合は終了コード 1 で中断する。chezmoi 自体もリポジトリの取得に git を必要とする。
+- `.emacs.d/.git` があれば clone 済みとしてスキップする。上流リポジトリかどうかの検証や更新は行わない。
+- `.git` がなく、中身のある `~/.emacs.d` は上書きせず、clone をスキップする。この警告は chezmoi の後続のファイル配置を止めないため、既存設定がある端末では適用差分を確認する。
+- clone をスキップした場合も依存チェックは行う。git 以外の依存は警告するだけで、インストールしない。clone・fetch の失敗は中断する。
+- `CENTAUR_REF=""` は clone 時点の上流 HEAD を取得する。固定したい場合はスクリプトの変数にコミット ID またはタグを指定する。clone 後に `git fetch --depth 1 origin "$CENTAUR_REF"` と `git checkout FETCH_HEAD` を実行する。既存 clone には適用しない。
+- `run_once_` なので同じ内容のスクリプトは成功後に再実行されない。依存の警告や clone スキップも成功扱いになる。スクリプトの内容を変更すると再実行対象になる。
+- フォント（`M-x nerd-icons-install-fonts`）と Ghostel のネイティブモジュールは、初回起動時の案内に従う。このスクリプトでは導入しない。
+- `setup.sh` は引き続き Zsh と Sway 用。Centaur / LazyVim のセットアップでは実行しない。

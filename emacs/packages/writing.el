@@ -58,12 +58,7 @@
   :bind
   ("C-c n z" . denote-fossil-search))
 
-;; Markdown
-(use-package markdown-mode
-  :config
-  (add-to-list 'auto-mode-alist '("\\.markdown\\'" . markdown-mode))
-  (add-to-list 'auto-mode-alist '("\\.md\\'" . markdown-mode))
-  (setq markdown-command "cmark"))
+(require 'init-markdown)
 
 ;; Markdownをブラウザでプレビュー(marked + mermaid、保存で自動更新)
 ;; 実体: ~/.emacs.d/md-preview/{server.py,viewer.html}
@@ -216,6 +211,16 @@
          ("C-c o j" . obsidian-jump)
          ("C-c o b" . obsidian-backlink-jump))
   )
+
+(use-package md-header-fold
+  :straight (:host github :repo "wasuken/md-header-fold.el"
+				   :files ("md-header-fold.el"))
+  :hook ((markdown-mode markdown-ts-mode) . md-header-fold-mode))
+
+(use-package md-comment-fold
+  :straight (:host github :repo "wasuken/md-comment-fold.el"
+				   :files ("md-comment-fold.el"))
+  :hook ((markdown-mode markdown-ts-mode) . md-comment-fold-mode))
 
 (provide 'writing)
 ;;; writing.el ends here

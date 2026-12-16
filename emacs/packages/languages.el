@@ -33,7 +33,7 @@
 
 (use-package treesit
   :straight (:type built-in)
-  :init (load "~/.emacs.d/init/treesit-predicate-rewrite" nil nil nil t)
+  :init (load "~/.emacs.d/init/treesit-predicate-rewrite" t nil nil t)
   :config
   (setq treesit-font-lock-level 4)
   (setq go-ts-mode-indent-offset 4))

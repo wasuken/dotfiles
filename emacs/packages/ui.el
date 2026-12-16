@@ -183,26 +183,6 @@
   :config
   (golden-ratio-mode))
 
-(defun my/vterm-send-C-k ()
-  "Send C-k to vterm terminal."
-  (interactive)
-  (let ((inhibit-read-only t))
-    (vterm-send-key "k" nil nil t)))
-
-(use-package vterm
-  :straight t
-  :bind (:map vterm-mode-map
-              ("C-h" . vterm--self-insert)
-              ("C-k" . my/vterm-send-C-k))
-  :bind ("C-c v" . vterm)
-  :config
-  (setq vterm-term-environment-variable "xterm-256color")
-  (setq vterm-keymap-exceptions
-		'("<f1>" "<f2>" "C-c" "C-x" "C-u" "C-g" "C-l" "M-x" "M-o" "C-v" "M-v" "C-y" "M-y" "C-k"))
-  ;; (setq vterm-keymap-exceptions
-  ;;       (delete "C-k" vterm-keymap-exceptions))
-  )
-
 (use-package indent-bars
   :hook (yaml-mode . indent-bars-mode) ; yaml-modeなどで有効化
   :config

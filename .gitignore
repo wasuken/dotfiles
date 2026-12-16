@@ -6,5 +6,6 @@ emacs/core/config.el
 emacs/core/font.el
 emacs/mypackages/*
 emacs/local.el
+emacs/core/local.el
 !emacs/mypackages/.gitkeep
 *.elc

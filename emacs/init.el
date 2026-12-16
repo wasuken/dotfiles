@@ -45,6 +45,7 @@
 (require 'ai)
 (require 'optional)
 (require 'code-reading)
+(require 'terminal)
 
 
 (defun dotfiles--load-if-exists (path)

@@ -1,69 +1,54 @@
-[[ $TERM == "dumb" ]] && unsetopt zle && PS1='$ ' && return
-# Enable Powerlevel10k instant prompt. Should stay close to the top of ~/.zshrc.
-# Initialization code that may require console input (password prompts, [y/n]
-# confirmations, etc.) must go above this block; everything else may go below.
+ZINIT_HOME="${XDG_DATA_HOME:-$HOME/.local/share}/zinit/zinit.git"
+
+if [[ ! -f "$ZINIT_HOME/zinit.zsh" ]]; then
+  mkdir -p "$(dirname "$ZINIT_HOME")"
+  git clone https://github.com/zdharma-continuum/zinit.git "$ZINIT_HOME"
+fi
+
+source "$ZINIT_HOME/zinit.zsh"
+
+typeset -g ZINIT[OPTIMIZE_OUT_DISK_ACCESSES]=1
+autoload -Uz _zinit
+(( ${+_comps} )) && _comps[zinit]=_zinit
+
+zmodload zsh/zprof
+# Enable Powerlevel10k instant prompt.
 if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
   source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
 fi
 
-#################################  HISTORY  #################################
-# history
-HISTFILE=$HOME/.zsh-history # 履歴を保存するファイル
-HISTSIZE=100000             # メモリ上に保存する履歴のサイズ
-SAVEHIST=1000000            # 上述のファイルに保存する履歴のサイズ
+[ -n "$EAT_SHELL_INTEGRATION_DIR" ] && \
+  source "$EAT_SHELL_INTEGRATION_DIR/zsh"
 
-# share .zshhistory
-setopt inc_append_history   # 実行時に履歴をファイルにに追加していく
-setopt share_history        # 履歴を他のシェルとリアルタイム共有する
+# 履歴ファイルの設定
+HISTFILE=~/.zsh_history
+HISTSIZE=10000
+SAVEHIST=10000
+setopt share_history
+setopt hist_ignore_dups
+setopt hist_no_store
+setopt hist_reduce_blanks
 
-#################################  COMPLEMENT  #################################
-# enable completion
-autoload -Uz compinit && compinit
+sync_history() {
+    fc -W
+}
 
-# 補完候補をそのまま探す -> 小文字を大文字に変えて探す -> 大文字を小文字に変えて探す
-zstyle ':completion:*' matcher-list '' 'm:{[:lower:]}={[:upper:]}' '+m:{[:upper:]}={[:lower:]}'
-
-### 補完方法毎にグループ化する。
-zstyle ':completion:*' format '%B%F{blue}%d%f%b'
-zstyle ':completion:*' group-name ''
-
-
-### 補完侯補をメニューから選択する。
-### select=2: 補完候補を一覧から選択する。補完候補が2つ以上なければすぐに補完する。
-zstyle ':completion:*:default' menu select=2
-#################################  OTHERS  #################################
-# automatically change directory when dir name is typed
-setopt auto_cd
-
-# disable ctrl+s, ctrl+q
-setopt no_flow_control
-
-source "$HOME/.zi/bin/zi.zsh"
-autoload -Uz _zi
-(( ${+_comps} )) && _comps[zi]=_zi
-# examples here -> https://z.digitalclouds.dev/ecosystem/annexes
-zicompinit # <- https://z.digitalclouds.dev/docs/guides/commands
-
-SCRIPT_DIR=$HOME/dotfiles
-source $SCRIPT_DIR/zsh/plugins.zsh
-source $SCRIPT_DIR/zsh/config.zsh
-
-# To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
-[[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
-
-### Added by Zinit's installer
-if [[ ! -f $HOME/.local/share/zinit/zinit.git/zinit.zsh ]]; then
-    print -P "%F{33} %F{220}Installing %F{33}ZDHARMA-CONTINUUM%F{220} Initiative Plugin Manager (%F{33}zdharma-continuum/zinit%F{220})…%f"
-    command mkdir -p "$HOME/.local/share/zinit" && command chmod g-rwX "$HOME/.local/share/zinit"
-    command git clone https://github.com/zdharma-continuum/zinit "$HOME/.local/share/zinit/zinit.git" && \
-        print -P "%F{33} %F{34}Installation successful.%f%b" || \
-        print -P "%F{160} The clone has failed.%f%b"
-fi
-
-source "$HOME/.local/share/zinit/zinit.git/zinit.zsh"
+source "$HOME/.zinit/bin/zinit.zsh"
+typeset -g ZINIT[OPTIMIZE_OUT_DISK_ACCESSES]=1
 autoload -Uz _zinit
 (( ${+_comps} )) && _comps[zinit]=_zinit
+zinit light-mode for \
+    zdharma-continuum/z-a-patch-dl \
+    zdharma-continuum/z-a-as-monitor \
+    zdharma-continuum/z-a-bin-gem-node
 ### End of Zinit's installer chunk
+zinit light zsh-users/zsh-autosuggestions
+zinit wait lucid for zdharma-continuum/fast-syntax-highlighting
+zinit wait lucid for zdharma-continuum/history-search-multi-word
+zinit ice from"gh-r" as"program"
+# zinit load junegunn/fzf-bin
+zinit wait lucid atload"zicompinit; zicdreplay" blockf for zsh-users/zsh-completions
+zplugin ice depth=1; zplugin light romkatv/powerlevel10k
 
 [ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
 

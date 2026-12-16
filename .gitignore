@@ -1,3 +1,10 @@
 UltiSnips/*
 !UltiSnips/.gitkeep
 nvim/*.toml
+/config.elemacs/core/font.el
+emacs/core/config.el
+emacs/core/font.el
+emacs/mypackages/*
+emacs/local.el
+!emacs/mypackages/.gitkeep
+*.elc

@@ -1,0 +1,109 @@
+;;; init-pet.el --- Emacsに住むペット -*- lexical-binding: t; -*-
+
+;;; Commentary:
+;; elpet (https://github.com/vritser/elpet) の設定。
+;; GUIのEmacs 30以上でだけ動く。-nw では何もしない。
+;;
+;; 有効にするには ~/.emacs.d/config.el に (setq my/pet-enabled t) を書く。
+;; 自作キャラ: ~/.emacs.d/pet/pack.json を置いて M-x my/pet-restart。
+
+;;; Code:
+
+(require 'subr-x)
+
+(defvar my/pet-pack-file (locate-user-emacs-file "pet/pack.json")
+  "自作キャラの定義ファイル。無ければelpet付属のキャラを使う。")
+
+(defvar my/pet-labels
+  '((idle . "ひま") (sleeping . "すやぁ…") (thinking . "うーん…")
+    (working . "作業中！") (waiting . "待ってるよ") (success . "できた！")
+    (error . "だめだった…") (happy . "えへへ"))
+  "状態ごとのセリフ。")
+
+(defun my/pet-configure ()
+  "キャラとセリフをelpetに反映する。"
+  ;; 付属キャラはrepos側を直接指す。build側はシンボリックリンクなので、
+  ;; elpetの「フォルダの外を参照しない」検査に引っかかる。
+  (setq elpet-pack-file
+        (if (file-readable-p my/pet-pack-file)
+            my/pet-pack-file
+          (expand-file-name "repos/elpet/pack.json"
+                            (straight--dir))))
+  ;; elpetの内部変数。更新で無くなったら中国語に戻るだけにしておく。
+  (when (boundp 'elpet--labels)
+    (setq elpet--labels my/pet-labels)))
+
+(defun my/pet-clean-buffer ()
+  "全バッファ共通の飾り(行番号、現在行の強調)をペットには出さない。"
+  (display-line-numbers-mode -1)
+  (setq-local global-hl-line-mode nil))
+
+(defun my/pet-clean-frame (frame)
+  "FRAMEがペットの小窓なら、枠や余白を消す。
+`spacious-padding' は新しいフレーム全部に余白を付けるので、その後で戻す。"
+  (when (equal (frame-parameter frame 'name) "elpet")
+    (modify-frame-parameters frame '((internal-border-width . 0)
+                                     (child-frame-border-width . 0)
+                                     (right-divider-width . 0)
+                                     (bottom-divider-width . 0)
+                                     (scroll-bar-width . 0)))))
+
+(defun my/pet-fix-replay (pet &rest _)
+  "クリックの反応が1秒ごとに最初から再生されるelpetのバグを避ける。
+elpet (df03574) は再生済みの印 `:rendered' を保存できていない。
+PETの各依頼に先に項目を作っておくと、正しく保存される。"
+  (let ((requests (elpet-instance-requests pet)))
+    (dolist (id (hash-table-keys requests))
+      (let ((request (gethash id requests)))
+        (unless (plist-member request :rendered)
+          (puthash id (append request (list :rendered nil :actual-animation nil))
+                   requests))))))
+
+(defun my/pet-start ()
+  "GUIフレームがあればペットを出す。失敗しても起動は止めない。"
+  (when (and (display-graphic-p)
+             (not (bound-and-true-p elpet-mode)))
+    (with-demoted-errors "ペットを起動できない: %S"
+      (elpet-mode 1))))
+
+(defun my/pet-restart ()
+  "キャラとセリフを読み直して、ペットを出し直す。"
+  (interactive)
+  (when (bound-and-true-p elpet-mode)
+    (elpet-mode -1))
+  (require 'elpet)
+  (my/pet-configure)
+  (elpet-mode 1))
+
+(defun my/pet--sync-plugins ()
+  (when (bound-and-true-p elpet-mode)
+    (dolist (name my/pet-plugins)
+      (unless (gethash name my/pet--plugins)
+        (let ((feature (format "pet-%s" name)))
+          (with-demoted-errors "ペットのプラグインを読めない: %S"
+            (require (intern feature) (concat "pet/" feature) t))))))
+  (my/pet--sync))
+
+(when (>= emacs-major-version 30)
+  (use-package elpet
+    :straight (:host github :repo "vritser/elpet"
+               :files ("elpet*.el" "pack.json" "crops.json" "assets"))
+    :commands (elpet-mode elpet-hide elpet-play elpet-history elpet-doctor)
+    :init
+    (add-hook 'emacs-startup-hook #'my/pet-start)
+    (add-hook 'elpet-view-mode-hook #'my/pet-clean-buffer)
+    ;; 90は「他の設定より後に実行する」の意味
+    (add-hook 'after-make-frame-functions #'my/pet-clean-frame 90)
+    ;; daemonで起動したときは、最初のGUIフレームで出す
+    (add-hook 'server-after-make-frame-hook #'my/pet-start)
+    :custom
+    (elpet-sleep-delay 300)             ; 5分放置で寝る
+    :config
+    (my/pet-configure)
+    (advice-add 'elpet--request :after #'my/pet-fix-replay)
+    (require 'pet-core "pet/pet-core")
+    (add-hook 'elpet-mode-hook #'my/pet--sync-plugins)
+    (my/pet--sync-plugins)))
+
+(provide 'init-pet)
+;;; init-pet.el ends here

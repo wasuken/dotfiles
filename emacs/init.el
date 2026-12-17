@@ -46,6 +46,8 @@
 (require 'optional)
 (require 'code-reading)
 (require 'terminal)
+(when (bound-and-true-p my/pet-enabled)
+  (require 'init-pet))
 
 
 (defun dotfiles--load-if-exists (path)

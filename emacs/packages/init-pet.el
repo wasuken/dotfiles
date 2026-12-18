@@ -34,6 +34,7 @@
         (pacman-many (pacman count >= 30) notify
                      :state waiting :say "更新が%s個たまってるよ")))
 
+(autoload 'my/pet-top "pet/pet-top" nil t)
 (autoload 'my/pet-status "pet/pet-jobs")
 (autoload 'my/pet-stop-jobs "pet/pet-jobs" nil t)
 (autoload 'my/pet-start-jobs "pet/pet-jobs" nil t)

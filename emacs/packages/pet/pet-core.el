@@ -2,6 +2,7 @@
 
 (require 'cl-lib)
 
+(declare-function my/pet--top-sync "pet/pet-top")
 (declare-function elpet-snapshot "elpet-state")
 (declare-function elpet-register-source "elpet-events")
 (declare-function elpet-unregister-source "elpet-events")
@@ -46,13 +47,17 @@
           (if (my/pet--call name (car plugin))
               (push (cons name (cdr plugin)) my/pet--active)
             (my/pet--call name (cdr plugin))))))
-    (my/pet--watchdog-startup-complete))
+    (my/pet--watchdog-startup-complete)
+    (when (fboundp 'my/pet--top-sync)
+      (my/pet--top-sync t)))
    ((and my/pet--running (not (bound-and-true-p elpet-mode)))
     (setq my/pet--running nil)
     (dolist (plugin my/pet--active)
       (my/pet--call (car plugin) (cdr plugin)))
     (setq my/pet--active nil)
-    (my/pet--speech-off))))
+    (my/pet--speech-off)
+    (when (fboundp 'my/pet--top-sync)
+      (my/pet--top-sync nil)))))
 
 (defun my/pet--sync-plugins ()
   (when (and (bound-and-true-p elpet-mode) (not my/pet--running))

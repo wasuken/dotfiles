@@ -35,6 +35,7 @@
                      :state waiting :say "更新が%s個たまってるよ")))
 
 (autoload 'my/pet-top "pet/pet-top" nil t)
+(autoload 'my/pet-desk "pet/pet-desk" nil t)
 (autoload 'my/pet-status "pet/pet-jobs")
 (autoload 'my/pet-stop-jobs "pet/pet-jobs" nil t)
 (autoload 'my/pet-start-jobs "pet/pet-jobs" nil t)
@@ -62,19 +63,34 @@
     (setq elpet--labels my/pet-labels)))
 
 (defun my/pet-clean-buffer ()
-  "全バッファ共通の飾り(行番号、現在行の強調)をペットには出さない。"
+  "全バッファ共通の飾り(行番号、現在行の強調、タブ)をペットには出さない。"
   (display-line-numbers-mode -1)
-  (setq-local global-hl-line-mode nil))
+  (setq-local global-hl-line-mode nil)
+  (setq-local tab-line-format nil
+              header-line-format nil))
 
-(defun my/pet-clean-frame (frame)
-  "FRAMEがペットの小窓なら、枠や余白を消す。
-`spacious-padding' は新しいフレーム全部に余白を付けるので、その後で戻す。"
-  (when (equal (frame-parameter frame 'name) "elpet")
+(with-eval-after-load 'tab-line
+  (add-to-list 'tab-line-exclude-modes 'elpet-view-mode))
+
+(defvar elpet--default-instance)
+(declare-function elpet-instance-view "elpet-model")
+(declare-function elpet-view-frame "elpet-render")
+(declare-function my/pet-desk--clean-frame "pet/pet-desk")
+
+(defun my/pet-clean-frame (&rest _)
+  "ペットの小窓の枠と余白を消す。
+フレーム名は `beframe' が付け替えるので、elpetが持つ小窓を直接見る。"
+  (when-let* (((bound-and-true-p elpet-mode))
+              (view (elpet-instance-view elpet--default-instance))
+              (frame (elpet-view-frame view))
+              ((frame-live-p frame)))
     (modify-frame-parameters frame '((internal-border-width . 0)
                                      (child-frame-border-width . 0)
                                      (right-divider-width . 0)
                                      (bottom-divider-width . 0)
-                                     (scroll-bar-width . 0)))))
+                                     (scroll-bar-width . 0))))
+  (when (fboundp 'my/pet-desk--clean-frame)
+    (my/pet-desk--clean-frame)))
 
 (defun my/pet-fix-replay (pet &rest _)
   "クリックの反応が1秒ごとに最初から再生されるelpetのバグを避ける。
@@ -111,8 +127,9 @@ PETの各依頼に先に項目を作っておくと、正しく保存される�
     :init
     (add-hook 'emacs-startup-hook #'my/pet-start)
     (add-hook 'elpet-view-mode-hook #'my/pet-clean-buffer)
-    ;; 90は「他の設定より後に実行する」の意味
-    (add-hook 'after-make-frame-functions #'my/pet-clean-frame 90)
+    (add-hook 'elpet-mode-hook #'my/pet-clean-frame)
+    (with-eval-after-load 'spacious-padding
+      (advice-add 'spacious-padding-modify-frame-parameters :after #'my/pet-clean-frame))
     ;; daemonで起動したときは、最初のGUIフレームで出す
     (add-hook 'server-after-make-frame-hook #'my/pet-start)
     :custom

@@ -16,7 +16,7 @@
 (require 'pet-speech "pet/pet-speech")
 (require 'pet-watchdog "pet/pet-watchdog")
 
-(defcustom my/pet-plugins '(process ghostel slime flymake git idle jobs)
+(defcustom my/pet-plugins '(process ghostel slime flymake git idle jobs desk)
   "ペットをオンにしたときに使うプラグインの一覧。"
   :type '(repeat symbol))
 

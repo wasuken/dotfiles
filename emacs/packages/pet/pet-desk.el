@@ -200,13 +200,17 @@
   (interactive)
   (when-let* (((frame-live-p my/pet-desk--frame))
               (parent (frame-parent my/pet-desk--frame)))
-    (with-selected-frame parent
-      (my/pet-top))))
+    (select-frame-set-input-focus parent)
+	(my/pet-top)
+	))
 
 (defvar-keymap my/pet-desk--view-mode-map
   :parent special-mode-map
   "<down-mouse-1>" #'ignore
-  "<mouse-1>" #'my/pet-desk--open-top)
+  "<mouse-1>" #'my/pet-desk--open-top
+  "<wheel-up>" #'ignore "<wheel-down>" #'ignore
+  "<wheel-left>" #'ignore "<wheel-right>" #'ignore
+  "<mouse-4>" #'ignore "<mouse-5>" #'ignore)
 
 (define-derived-mode my/pet-desk--view-mode special-mode "机"
   "PCの状態を描いた画像を表示する。"
@@ -269,7 +273,12 @@
               (old (get-text-property (point-min) 'display)))
           (erase-buffer)
           (insert (propertize " " 'display image))
+		  (goto-char (point-min))
           (when old (image-flush old my/pet-desk--frame))))
+	  (when (frame-live-p my/pet-desk--frame)
+		(let ((window (frame-root-window my/pet-desk--frame)))
+		  (set-window-point window (point-min))
+		  (set-window-hscroll window 0)))
       (setq my/pet-desk--drawn-state state)
       t)))
 

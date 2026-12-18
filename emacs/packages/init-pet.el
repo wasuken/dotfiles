@@ -103,6 +103,20 @@ PETの各依頼に先に項目を作っておくと、正しく保存される�
           (puthash id (append request (list :rendered nil :actual-animation nil))
                    requests))))))
 
+(defconst my/pet-wheel-events
+  '([wheel-up] [wheel-down] [wheel-left] [wheel-right]
+	[mouse-4] [mouse-5] [mouse-6] [mouse-7])
+  "ペットと机でスクロールさせないマウス操作。")
+
+(defun my/pet-pin-window (&rest _)
+  "ペットの窓を先頭に固定する。ずれても次の描画で戻す。"
+  (when (and (boundp 'elpet--frame) (frame-live-p elpet--frame))
+	(let ((window (frame-root-window elpet--frame)))
+	  (set-window-vscroll window 0 t)
+	  (set-window-start window (point-min) t)
+	  (set-window-point window (with-current-buffer (window-buffer window) (point-min))))))
+
+
 (defun my/pet-start ()
   "GUIフレームがあればペットを出す。失敗しても起動は止めない。"
   (when (and (display-graphic-p)
@@ -122,7 +136,7 @@ PETの各依頼に先に項目を作っておくと、正しく保存される�
 (when (>= emacs-major-version 30)
   (use-package elpet
     :straight (:host github :repo "vritser/elpet"
-               :files ("elpet*.el" "pack.json" "crops.json" "assets"))
+					 :files ("elpet*.el" "pack.json" "crops.json" "assets"))
     :commands (elpet-mode elpet-hide elpet-play elpet-history elpet-doctor)
     :init
     (add-hook 'emacs-startup-hook #'my/pet-start)
@@ -137,6 +151,10 @@ PETの各依頼に先に項目を作っておくと、正しく保存される�
     :config
     (my/pet-configure)
     (advice-add 'elpet--request :after #'my/pet-fix-replay)
+	;; 画像の上はホイールが素通りして窓ごと上下にずれる。吹き出しのスクロールはelpet側の割り当てが優先なので残る。
+	(dolist (key my/pet-wheel-events)
+	  (define-key elpet-view-mode-map key #'ignore))
+	(advice-add 'elpet--draw :after #'my/pet-pin-window)
     (require 'pet-core "pet/pet-core")
     (add-hook 'elpet-mode-hook #'my/pet--sync-plugins)
     (my/pet--sync-plugins)))

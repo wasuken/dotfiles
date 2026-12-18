@@ -17,6 +17,23 @@
 (defvar my/pet-rules nil
   "ジョブの値に適用するペットのルール一覧。")
 
+(setq my/pet-jobs '(system disk reboot pacman))
+(setq my/pet-rules
+      '((temp-danger (system temp >= 95) notify
+                     :state error :say "あつすぎる…！(%s℃)" :recover "ふぅ")
+        (temp-high (system temp >= 85 :for 60) notify
+                   :state error :say "あつい…(%s℃)" :recover "ふぅ")
+        (mem-low (system mem-free-percent < 10 :for 60) notify
+                 :state error :say "もう持てない…(空き%s%%)" :recover "軽くなった")
+        (cpu-busy (system cpu-percent >= 90 :for 180) notify
+                  :state working :say "ずっと全力…(CPU %s%%)")
+        (disk-low (disk free-percent < 10) notify
+                  :state error :say "部屋がせまい…(空き%s%%)" :recover "広くなった")
+        (reboot (reboot needed = 1) notify
+                :state waiting :say "再起動してほしいな")
+        (pacman-many (pacman count >= 30) notify
+                     :state waiting :say "更新が%s個たまってるよ")))
+
 (autoload 'my/pet-status "pet/pet-jobs")
 (autoload 'my/pet-stop-jobs "pet/pet-jobs" nil t)
 (autoload 'my/pet-start-jobs "pet/pet-jobs" nil t)

@@ -117,7 +117,8 @@
 ;; Puni - S式操作
 (use-package puni
   :config
-  (puni-global-mode +1))
+  (puni-global-mode)
+  (add-hook 'minibuffer-setup-hook #'puni-disable-puni-mode 90))
 
 ;; Expreg - 賢い範囲選択
 (use-package expreg

@@ -10,7 +10,7 @@
 (define-prefix-command 'my-quit-map)
 
 ;; C-hをバックスペースに
-(global-set-key (kbd "C-h") #'delete-backward-char)
+(define-key key-translation-map (kbd "C-h") (kbd "DEL"))
 
 ;; my tools keymap
 (global-set-key (kbd "C-c b i") #'insert-hugo-header)

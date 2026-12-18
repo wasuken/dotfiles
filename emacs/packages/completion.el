@@ -100,8 +100,11 @@
 (use-package vertico-directory
   :straight (:type built-in)
   :after vertico
-  :bind ( :map vertico-map
-          ("<backspace>" . vertico-directory-delete-char)))
+  :bind (:map vertico-map
+			  ("RET"   . vertico-directory-enter)
+			  ("DEL"   . vertico-directory-delete-char)
+			  ("M-DEL" . vertico-directory-delete-word))
+  :hook (rfn-eshadow-update-overlay . vertico-directory-tidy))
 
 (use-package vertico-buffer
   :straight (:type built-in)

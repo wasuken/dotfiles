@@ -84,14 +84,15 @@
   (my/pet-test--drain))
 
 (ert-deftest p-f1-celebrates-when-selected-buffer-is-fixed ()
-  (my/pet-test--with-flymake
-   (my/pet-test--flymake-round :error :error)
-   (setq my/pet-test--now 1010)
-   (my/pet-test--flymake-round nil :error)
-   (should-not my/pet-test--speech)
-   (my/pet-test--flymake-round nil :warning)
-   (should (equal my/pet-test--speech '("直った！")))
-   (should (equal my/pet-test--states '(happy)))))
+  (cl-letf (((symbol-function 'my/pet-test--drain) #'my/pet--flush-reactions))
+    (my/pet-test--with-flymake
+     (my/pet-test--flymake-round :error :error)
+     (setq my/pet-test--now 1010)
+     (my/pet-test--flymake-round nil :error)
+     (should-not my/pet-test--speech)
+     (my/pet-test--flymake-round nil :warning)
+     (should (equal my/pet-test--speech '("直った！")))
+     (should (equal my/pet-test--states '(happy))))))
 
 (ert-deftest p-f2-ignores-errors-that-last-less-than-ten-seconds ()
   (my/pet-test--with-flymake
@@ -126,18 +127,19 @@
       (kill-buffer other))))
 
 (ert-deftest p-f5-waits-for-all-backend-reports ()
-  (my/pet-test--with-flymake
-   (my/pet-test--flymake-round :error)
-   (setq my/pet-test--now 1020)
-   (flymake-start nil t)
-   (my/pet-test--flymake-report 'first nil)
-   (my/pet-flymake--tick)
-   (my/pet-test--drain)
-   (should-not my/pet-test--speech)
-   (my/pet-test--flymake-report 'second nil)
-   (my/pet-flymake--tick)
-   (my/pet-test--drain)
-   (should (equal my/pet-test--speech '("直った！")))))
+  (cl-letf (((symbol-function 'my/pet-test--drain) #'my/pet--flush-reactions))
+    (my/pet-test--with-flymake
+     (my/pet-test--flymake-round :error)
+     (setq my/pet-test--now 1020)
+     (flymake-start nil t)
+     (my/pet-test--flymake-report 'first nil)
+     (my/pet-flymake--tick)
+     (my/pet-test--drain)
+     (should-not my/pet-test--speech)
+     (my/pet-test--flymake-report 'second nil)
+     (my/pet-flymake--tick)
+     (my/pet-test--drain)
+     (should (equal my/pet-test--speech '("直った！"))))))
 
 (ert-deftest p-f6-new-errors-are-silent ()
   (my/pet-test--with-flymake

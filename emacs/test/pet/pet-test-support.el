@@ -19,6 +19,7 @@
 (defmacro my/pet-test--with (plugins &rest body)
   (declare (indent 1))
   `(let ((my/pet-plugins ,plugins)
+         (my/pet-speech-gap 0)
          (my/pet--last-reaction (make-hash-table :test #'equal))
          (my/pet-test--events nil)
          (my/pet-test--speech nil)

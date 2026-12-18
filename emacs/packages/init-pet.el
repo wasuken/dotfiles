@@ -11,6 +11,16 @@
 
 (require 'subr-x)
 
+(defvar my/pet-jobs nil
+  "ペットが定期的に実行するジョブの一覧。")
+
+(defvar my/pet-rules nil
+  "ジョブの値に適用するペットのルール一覧。")
+
+(autoload 'my/pet-status "pet/pet-jobs")
+(autoload 'my/pet-stop-jobs "pet/pet-jobs" nil t)
+(autoload 'my/pet-start-jobs "pet/pet-jobs" nil t)
+
 (defvar my/pet-pack-file (locate-user-emacs-file "pet/pack.json")
   "自作キャラの定義ファイル。無ければelpet付属のキャラを使う。")
 
@@ -74,15 +84,6 @@ PETの各依頼に先に項目を作っておくと、正しく保存される�
   (require 'elpet)
   (my/pet-configure)
   (elpet-mode 1))
-
-(defun my/pet--sync-plugins ()
-  (when (bound-and-true-p elpet-mode)
-    (dolist (name my/pet-plugins)
-      (unless (gethash name my/pet--plugins)
-        (let ((feature (format "pet-%s" name)))
-          (with-demoted-errors "ペットのプラグインを読めない: %S"
-            (require (intern feature) (concat "pet/" feature) t))))))
-  (my/pet--sync))
 
 (when (>= emacs-major-version 30)
   (use-package elpet

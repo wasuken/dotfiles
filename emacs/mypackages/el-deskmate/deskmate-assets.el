@@ -1,4 +1,4 @@
-;;; elpet-assets.el --- Data-only character packs -*- lexical-binding: t; -*-
+;;; deskmate-assets.el --- Data-only character packs -*- lexical-binding: t; -*-
 
 ;; Version: 0.1.0
 ;; Package-Requires: ((emacs "30.1"))
@@ -33,12 +33,12 @@
 ;;; Code:
 (require 'cl-lib)
 (require 'json)
-(require 'elpet-state)
+(require 'deskmate-state)
 
-(cl-defstruct (elpet-pack (:constructor elpet--make-pack))
+(cl-defstruct (deskmate-pack (:constructor deskmate--make-pack))
 	      id root author license source fallback crops states catalog index)
 
-(defconst elpet--animations
+(defconst deskmate--animations
   '((idle . ("idle"))
     (sleeping . ("sleeping"))
     (thinking . ("thinking"))
@@ -49,7 +49,7 @@
     (happy . ("happy")))
   "Default state mapping, also used for legacy asset-directory configuration.")
 
-(defun elpet--pack-path (root relative)
+(defun deskmate--pack-path (root relative)
   "Resolve RELATIVE inside ROOT, rejecting absolute paths and escaping links."
   (unless (and (stringp relative) (> (length relative) 0)
                (not (file-name-absolute-p relative)))
@@ -60,7 +60,7 @@
       (user-error "Pack path escapes its root: %s" relative))
     file))
 
-(defun elpet-load-pack (file)
+(defun deskmate-load-pack (file)
   "Read and validate data-only character pack FILE, returning its handle.
 All asset paths, including symlinks, must stay inside the manifest directory.
 Missing individual animations are allowed and fall back to idle or a still."
@@ -79,13 +79,13 @@ Missing individual animations are allowed and fall back to idle or a still."
                  states)
       (user-error "Invalid character pack metadata: %s" file))
     (dolist (state states)
-      (unless (memq (car state) elpet--states)
+      (unless (memq (car state) deskmate--states)
         (user-error "Unknown character state: %s" (car state)))
       (let (entries names)
         (dolist (action (cdr state))
           (let ((name (alist-get 'name action))
                 (weight (or (alist-get 'weight action) 1))
-                (asset (elpet--pack-path root (alist-get 'file action))))
+                (asset (deskmate--pack-path root (alist-get 'file action))))
             (unless (and (stringp name) (string-match-p "\\`[a-zA-Z0-9_-]+\\'" name)
                          (not (equal name "__fallback__"))
                          (not (member name names))
@@ -107,7 +107,7 @@ Missing individual animations are allowed and fall back to idle or a still."
             (puthash name definition definitions))))
       (dolist (action (alist-get 'animations data))
         (let ((name (alist-get 'name action))
-              (asset (elpet--pack-path root (alist-get 'file action))))
+              (asset (deskmate--pack-path root (alist-get 'file action))))
           (unless (and (stringp name) (string-match-p "\\`[a-zA-Z0-9_-]+\\'" name)
                        (not (equal name "__fallback__"))
                        (not (assoc name catalog))
@@ -131,29 +131,29 @@ Missing individual animations are allowed and fall back to idle or a still."
             (puthash (car entry) (list :name (car entry) :file (cdr entry)
                                        :loop t :weight 1)
                      index)))
-        (let ((fallback (elpet--pack-path root (alist-get 'fallback data))))
+        (let ((fallback (deskmate--pack-path root (alist-get 'fallback data))))
           (unless (and (file-regular-p fallback) (file-readable-p fallback)
                        (member (downcase (or (file-name-extension fallback) ""))
                                '("png" "gif" "xpm" "pbm")))
             (user-error "Missing or unsupported pack fallback: %s" fallback))
-          (elpet--make-pack
+          (deskmate--make-pack
            :id (alist-get 'pack-id data) :root root
            :author (alist-get 'author data) :license (alist-get 'license data)
            :source (alist-get 'source data) :fallback fallback
            :crops (when (alist-get 'crops data)
-                    (elpet--pack-path root (alist-get 'crops data)))
+                    (deskmate--pack-path root (alist-get 'crops data)))
            :states (nreverse parsed) :catalog catalog :index index))))))
 
-(defun elpet--pack-actions (pack state)
+(defun deskmate--pack-actions (pack state)
   "Return available PACK actions for STATE, falling back to idle."
   (let ((available (lambda (actions)
                      (cl-remove-if-not (lambda (a) (and (file-regular-p (plist-get a :file))
                                                         (file-readable-p (plist-get a :file))))
                                        actions))))
-    (or (funcall available (alist-get state (elpet-pack-states pack)))
-        (funcall available (alist-get 'idle (elpet-pack-states pack))))))
+    (or (funcall available (alist-get state (deskmate-pack-states pack)))
+        (funcall available (alist-get 'idle (deskmate-pack-states pack))))))
 
-(defun elpet--weighted-choice (actions previous &optional random-function)
+(defun deskmate--weighted-choice (actions previous &optional random-function)
   "Choose from ACTIONS, avoiding PREVIOUS; use RANDOM-FUNCTION if supplied."
   (let* ((choices (or (cl-remove previous actions :key (lambda (a) (plist-get a :name))
                                  :test #'equal) actions))
@@ -165,7 +165,7 @@ Missing individual animations are allowed and fall back to idle or a still."
         (setq draw (- draw (plist-get action :weight)))
         (when (< draw 0) (setq chosen action))))))
 
-(defun elpet--read-crops (file)
+(defun deskmate--read-crops (file)
   "Read optional crop FILE; malformed metadata safely disables trimming."
   (condition-case nil
       (if (and file (file-readable-p file))
@@ -176,5 +176,5 @@ Missing individual animations are allowed and fall back to idle or a still."
         (make-hash-table :test #'equal))
     (error (make-hash-table :test #'equal))))
 
-(provide 'elpet-assets)
-;;; elpet-assets.el ends here
+(provide 'deskmate-assets)
+;;; deskmate-assets.el ends here

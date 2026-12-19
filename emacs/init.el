@@ -61,8 +61,7 @@
 ;; 環境にいれないもの
 (dotfiles--load-if-exists (expand-file-name "core/local.el" dotfiles-emacs-dir))
 
-(when (bound-and-true-p my/pet-enabled)
-  (require 'init-pet))
+(require 'init-deskmate)
 
 (provide 'init)
 ;;; init.el ends here

@@ -1,4 +1,4 @@
-;;; elpet-events.el --- Ordered activity sources -*- lexical-binding: t; -*-
+;;; deskmate-events.el --- Ordered activity sources -*- lexical-binding: t; -*-
 
 ;; Version: 0.1.0
 ;; Package-Requires: ((emacs "30.1"))
@@ -31,56 +31,56 @@
 ;; In-process semantic events.  No host protocol or network dependency.
 
 ;;; Code:
-(require 'elpet-state)
+(require 'deskmate-state)
 
-(defun elpet-register-source (id &optional options pet)
+(defun deskmate-register-source (id &optional options pet)
   "Register source ID in PET, returning its epoch.
 OPTIONS accepts :epoch (an automatically incremented integer by default),
 :kinds, and :priority (0..60).
 Re-registration removes the previous source's facts and invalidates its epoch."
-  (when-let* ((instance (elpet--resolve pet)))
-    (let* ((record (gethash id (elpet-instance-epochs instance)))
+  (when-let* ((instance (deskmate--resolve pet)))
+    (let* ((record (gethash id (deskmate-instance-epochs instance)))
            (previous (plist-get record :epoch))
            (counter (if record (1+ (plist-get record :counter)) 0))
            (epoch (if (plist-member options :epoch) (plist-get options :epoch)
                     counter))
-           (kinds (or (plist-get options :kinds) elpet--activity-phases))
+           (kinds (or (plist-get options :kinds) deskmate--activity-phases))
            (priority (or (plist-get options :priority) 40)))
       (unless (and (stringp id) (> (length id) 0) (not (member id '("manual" "local")))
                    (or (stringp epoch) (integerp epoch))
-                   (listp kinds) (cl-every (lambda (k) (memq k elpet--source-kinds)) kinds)
+                   (listp kinds) (cl-every (lambda (k) (memq k deskmate--source-kinds)) kinds)
                    (numberp priority) (<= 0 priority 60))
         (user-error "Invalid pet source registration"))
       (when (equal previous epoch) (user-error "A reconnected source needs a new epoch"))
-      (puthash (copy-sequence id) (list :epoch (elpet--copy-data epoch) :counter counter)
-               (elpet-instance-epochs instance))
-      (setq id (copy-sequence id) epoch (elpet--copy-data epoch))
-      (elpet-unregister-source id instance)
+      (puthash (copy-sequence id) (list :epoch (deskmate--copy-data epoch) :counter counter)
+               (deskmate-instance-epochs instance))
+      (setq id (copy-sequence id) epoch (deskmate--copy-data epoch))
+      (deskmate-unregister-source id instance)
       (puthash id (list :epoch epoch :sequence -1 :kinds (copy-sequence kinds)
                         :priority priority :seen nil :closed nil)
-               (elpet-instance-sources instance))
-      (elpet--copy-data epoch))))
+               (deskmate-instance-sources instance))
+      (deskmate--copy-data epoch))))
 
-(defun elpet-unregister-source (id &optional pet)
+(defun deskmate-unregister-source (id &optional pet)
   "Remove source ID and all its outstanding facts from PET."
-  (when-let* ((instance (elpet--resolve pet)))
-    (remhash id (elpet-instance-sources instance))
+  (when-let* ((instance (deskmate--resolve pet)))
+    (remhash id (deskmate-instance-sources instance))
     (let (keys)
       (maphash (lambda (key activity)
                  (when (equal id (plist-get activity :source)) (push key keys)))
-               (elpet-instance-activities instance))
-      (dolist (key keys) (remhash key (elpet-instance-activities instance))))
+               (deskmate-instance-activities instance))
+      (dolist (key keys) (remhash key (deskmate-instance-activities instance))))
     (maphash (lambda (_ request)
                (when (equal id (plist-get request :source))
-                 (elpet--transition instance request 'cancelled)))
-             (elpet-instance-requests instance))
-    (setf (elpet-instance-messages instance)
-          (cl-remove id (elpet-instance-messages instance)
+                 (deskmate--transition instance request 'cancelled)))
+             (deskmate-instance-requests instance))
+    (setf (deskmate-instance-messages instance)
+          (cl-remove id (deskmate-instance-messages instance)
                      :key (lambda (m) (plist-get m :source)) :test #'equal))
-    (elpet--publish instance (list :kind 'source-removed :source-id id))
+    (deskmate--publish instance (list :kind 'source-removed :source-id id))
     t))
 
-(defun elpet-emit (event &optional pet)
+(defun deskmate-emit (event &optional pet)
   "Submit an EVENT plist to PET and return (:ok BOOL :reason SYMBOL).
 Required fields: :schema-version 1, :pet-id, :event-id, :source-id,
 :source-epoch, :sequence, and :kind.  Activity events need :activity-id.
@@ -88,11 +88,11 @@ Register a new epoch explicitly on reconnect.  :baseline suppresses historical
 completion feedback on the first event after registration.  Invalid, stale,
 or duplicate events never replay feedback and never open a pet."
   (if (not (proper-list-p event)) '(:ok nil :reason invalid)
-    (setq event (elpet--copy-data event))
-    (let* ((instance (elpet--resolve pet))
+    (setq event (deskmate--copy-data event))
+    (let* ((instance (deskmate--resolve pet))
            (source (and instance (listp event)
 			(gethash (plist-get event :source-id)
-				 (elpet-instance-sources instance))))
+				 (deskmate-instance-sources instance))))
            (kind (and (listp event) (plist-get event :kind)))
            (sequence (and (listp event) (plist-get event :sequence)))
            (id (and (listp event) (plist-get event :event-id))))
@@ -100,14 +100,14 @@ or duplicate events never replay feedback and never open a pet."
        ((null instance) '(:ok nil :reason inactive))
        ((or (null source)
             (not (eq (plist-get event :schema-version) 1))
-            (not (equal (plist-get event :pet-id) (elpet-instance-id instance)))
+            (not (equal (plist-get event :pet-id) (deskmate-instance-id instance)))
             (not (and (stringp id) (> (length id) 0)))
             (not (and (integerp sequence) (>= sequence 0)))
             (not (memq kind (plist-get source :kinds)))
-            (and (memq kind elpet--activity-phases)
+            (and (memq kind deskmate--activity-phases)
 		 (not (and (stringp (plist-get event :activity-id))
                            (> (length (plist-get event :activity-id)) 0))))
-            (and (eq kind 'state) (not (memq (plist-get event :state) elpet--states)))
+            (and (eq kind 'state) (not (memq (plist-get event :state) deskmate--states)))
             (and (memq kind '(say state))
 		 (let ((seconds (or (plist-get event :seconds) 10)))
                    (not (and (numberp seconds) (> seconds 0)))))
@@ -122,23 +122,23 @@ or duplicate events never replay feedback and never open a pet."
        (t
 	(let* ((first (= (plist-get source :sequence) -1))
                (source-id (plist-get event :source-id))
-               (now (elpet--now)))
+               (now (deskmate--now)))
           (setf (plist-get source :sequence) sequence
 		(plist-get source :seen) (cons id (plist-get source :seen)))
           (when (> (length (plist-get source :seen)) 128)
             (setcdr (nthcdr 127 (plist-get source :seen)) nil))
           (cond
            ((eq kind 'say)
-            (elpet-say (plist-get event :text)
+            (deskmate-say (plist-get event :text)
                            (list :source source-id :priority (plist-get source :priority)
 				 :seconds (or (plist-get event :seconds) 10)
 				 :replace-key (plist-get event :replace-key)) instance))
            ((eq kind 'state)
-            (elpet--request instance (plist-get event :state)
+            (deskmate--request instance (plist-get event :state)
 				(or (plist-get event :seconds) 10) nil source-id))
            (t
             (let* ((key (cons source-id (plist-get event :activity-id)))
-                   (old (gethash key (elpet-instance-activities instance))))
+                   (old (gethash key (deskmate-instance-activities instance))))
               ;; Terminal activities cannot restart within an epoch.
               (unless (or (member (plist-get event :activity-id) (plist-get source :closed))
                           (and old (memq (plist-get old :phase) '(finished failed cancelled))))
@@ -150,9 +150,9 @@ or duplicate events never replay feedback and never open a pet."
                                :phase kind :state (plist-get event :state) :time now
                                :expires (if (and first (plist-get event :baseline))
                                             now (+ now 10)))
-			 (elpet-instance-activities instance))))))
-          (elpet--publish instance (list :kind kind :source-id source-id :event-id id))
+			 (deskmate-instance-activities instance))))))
+          (deskmate--publish instance (list :kind kind :source-id source-id :event-id id))
           '(:ok t :reason accepted)))))))
 
-(provide 'elpet-events)
-;;; elpet-events.el ends here
+(provide 'deskmate-events)
+;;; deskmate-events.el ends here

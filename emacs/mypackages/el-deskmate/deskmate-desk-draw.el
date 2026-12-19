@@ -1,70 +1,72 @@
-;;; pet-desk-draw.el --- 机の絵を描く -*- lexical-binding: t; -*-
+;;; deskmate-desk-draw.el --- 机の絵を描く -*- lexical-binding: t; -*-
 
 ;;; Commentary:
 ;; 状態を受け取って、机のSVG画像を返すだけの部品。
 ;; 値を集めること、タイマー、小窓の管理はここではしない。
 ;;
-;; 使い方: (my/pet-desk-draw STATE) => 画像
-;; STATE のキーは `my/pet-desk-draw' の説明を見ること。
+;; 使い方: (deskmate-desk-draw STATE) => 画像
+;; STATE のキーは `deskmate-desk-draw' の説明を見ること。
 
 ;;; Code:
 
 (require 'cl-lib)
+(require 'deskmate-custom)
 
-(defvar my/pet-desk-directory (locate-user-emacs-file "pet/desk/")
-  "机の部品(PNG)を置くフォルダ。")
+(defcustom deskmate-desk-directory nil
+  "机の部品(PNG)を置くフォルダ。"
+  :group 'deskmate :type '(choice (const nil) directory))
 
-(defconst my/pet-desk-width 166 "机の小窓の横幅(px)。")
-(defconst my/pet-desk-height 118 "机の小窓の高さ(px)。")
+(defconst deskmate-desk-width 166 "机の小窓の横幅(px)。")
+(defconst deskmate-desk-height 118 "机の小窓の高さ(px)。")
 
-(defvar my/pet-desk--parts (make-hash-table :test #'equal)
+(defvar deskmate-desk--parts (make-hash-table :test #'equal)
   "部品名からbase64文字列への対応。毎回ファイルを読まないため。")
 
-(defconst my/pet-desk--outline
+(defconst deskmate-desk--outline
   "stroke='#1b1b1f' stroke-width='1.8' stroke-linejoin='round'")
 
-(defun my/pet-desk-reload ()
+(defun deskmate-desk-reload ()
   "部品の画像を読み直す。"
   (interactive)
-  (clrhash my/pet-desk--parts))
+  (clrhash deskmate-desk--parts))
 
-(defun my/pet-desk-available-p ()
+(defun deskmate-desk-available-p ()
   "机を描ける環境なら非nil。"
-  (and (display-graphic-p)
+  (and deskmate-desk-directory (display-graphic-p)
        (image-type-available-p 'svg)
        (cl-every (lambda (name)
                    (file-readable-p
-                    (expand-file-name (concat name ".png") my/pet-desk-directory)))
+                    (expand-file-name (concat name ".png") deskmate-desk-directory)))
                  '("desk" "wheel" "sleep" "run1" "run2" "run3" "run4"
                    "paper1" "paper2" "paper3" "paper4"))))
 
-(defun my/pet-desk--data (name)
-  (or (gethash name my/pet-desk--parts)
+(defun deskmate-desk--data (name)
+  (or (gethash name deskmate-desk--parts)
       (puthash name
                (with-temp-buffer
                  (set-buffer-multibyte nil)
                  (insert-file-contents-literally
-                  (expand-file-name (concat name ".png") my/pet-desk-directory))
+                  (expand-file-name (concat name ".png") deskmate-desk-directory))
                  (base64-encode-region (point-min) (point-max) t)
                  (buffer-string))
-               my/pet-desk--parts)))
+               deskmate-desk--parts)))
 
-(defun my/pet-desk--image (name x bottom width height &optional transform)
+(defun deskmate-desk--image (name x bottom width height &optional transform)
   "部品NAMEを、左端X、下端BOTTOM(画面の下からの高さ)に置く。"
   (format "<image x='%.1f' y='%.1f' width='%.1f' height='%.1f' %s preserveAspectRatio='none' xlink:href='data:image/png;base64,%s'/>"
-          x (- my/pet-desk-height bottom height) width height
+          x (- deskmate-desk-height bottom height) width height
           (if transform (format "transform='%s'" transform) "")
-          (my/pet-desk--data name)))
+          (deskmate-desk--data name)))
 
-(defun my/pet-desk--hamster (running frame)
+(defun deskmate-desk--hamster (running frame)
   (if running
       (pcase-let ((`(,name ,w ,h)
                    (nth (mod frame 4) '(("run1" 38.0 22.2) ("run2" 33.0 23.3)
                                         ("run3" 32.6 23.0) ("run4" 34.8 22.9)))))
-        (my/pet-desk--image name (- 36.5 (/ w 2)) 67.4 w h))
-    (my/pet-desk--image "sleep" 24 67.4 25 21.8)))
+        (deskmate-desk--image name (- 36.5 (/ w 2)) 67.4 w h))
+    (deskmate-desk--image "sleep" 24 67.4 25 21.8)))
 
-(defun my/pet-desk--sleep-mark (step)
+(defun deskmate-desk--sleep-mark (step)
   "寝ている印。STEPは0から3で、出ている文字の数。"
   (cl-loop for (x y size text) in '((41 35 11 "Z") (49 27 9 "z") (55 20 8 "z"))
            repeat step
@@ -74,7 +76,7 @@
            concat (format "<text %s fill='#1b2230' stroke='#1b2230' stroke-width='2.6' stroke-linejoin='round'>%s</text><text %s fill='#cfe3ff'>%s</text>"
                           attributes text attributes text)))
 
-(defun my/pet-desk--sweat (count step)
+(defun deskmate-desk--sweat (count step)
   "汗をCOUNT滴描く。STEPは0から4で、飛んだ距離。"
   (cl-loop for (x y) in '((30 30) (24 34) (27 25))
            for index from 0
@@ -83,7 +85,7 @@
            concat (format "<path transform='translate(%d %d) scale(1.5)' d='M0 0q3 4 0 5q-3-1 0-5' fill='#8fd3ff' stroke='#1b2230' stroke-width='.7' opacity='%.1f'/>"
                           (- x s) (+ y s) (- 1 (* s 0.18)))))
 
-(defun my/pet-desk--pie (percent)
+(defun deskmate-desk--pie (percent)
   (let* ((value (max 0 (min 100 percent)))
          (color (cond ((>= value 90) "#e05a4f") ((>= value 70) "#e0b341") (t "#4fb477")))
          (angle (* value 3.6 (/ float-pi 180))))
@@ -94,8 +96,8 @@
                       (if (> value 50) 1 0) (* 12 (sin angle)) (* -12 (cos angle)) color))
             "<circle r='12' fill='none' stroke='#f2f2f2'/>")))
 
-(defun my/pet-desk--monitor (mode memory blink)
-  (let ((line my/pet-desk--outline))
+(defun deskmate-desk--monitor (mode memory blink)
+  (let ((line deskmate-desk--outline))
     (concat
      "<g transform='translate(57 12.5)'>"
      "<path d='M26 37h8v10h-8z' fill='#77757a' " line "/>"
@@ -112,13 +114,13 @@
        ('alert "<path d='M30 9L41 30H19Z' fill='#ffe08a' stroke='#1b1b1f' stroke-width='1.6' stroke-linejoin='round'/><path d='M30 16v7M30 26v1.5' stroke='#1b1b1f' stroke-width='2.4' stroke-linecap='round'/>")
        ('stopped "")
        (_ (if memory
-              (concat "<g transform='translate(30 19.5)'>" (my/pet-desk--pie memory) "</g>")
+              (concat "<g transform='translate(30 19.5)'>" (deskmate-desk--pie memory) "</g>")
             "")))
      "</g>")))
 
-(defun my/pet-desk--tower (on heat)
+(defun deskmate-desk--tower (on heat)
   "PC本体。HEATは排熱の進み(0から7)かnil。"
-  (let ((line my/pet-desk--outline))
+  (let ((line deskmate-desk--outline))
     (concat
      "<g transform='translate(28 80)'>"
      "<rect x='1' y='1' width='18' height='36' rx='1.5' fill='#55565b' " line "/>"
@@ -134,42 +136,42 @@
                 concat (concat "<path " path " stroke='#7a1d10' stroke-width='3.4'/>"
                                "<path " path " stroke='#ffe9c7' stroke-width='2'/>"))))))
 
-(defun my/pet-desk--papers (level tilt drop)
+(defun deskmate-desk--papers (level tilt drop)
   (pcase-let ((`(,w ,h) (nth level '((0 0) (34 7.9) (33 12.2) (32 27.6) (35 40.8)))))
     (concat
      (when (> level 0)
-       (my/pet-desk--image (format "paper%d" level) 120 54 w h
+       (deskmate-desk--image (format "paper%d" level) 120 54 w h
                            (unless (zerop tilt)
                              (format "rotate(%s %.1f %d)" tilt (+ 120 (/ w 2.0))
-                                     (- my/pet-desk-height 54)))))
+                                     (- deskmate-desk-height 54)))))
      (when drop
        (let ((up (* (- 5 drop) 4.5)))
          (format "<path transform='translate(%.1f %.1f) rotate(%.1f 17 4)' d='M8 1H33L26 7H1Z' fill='#fff' stroke='#1b1b1f' stroke-width='1.2'/>"
-                 (+ 119 (/ up 3)) (- my/pet-desk-height 54 h up 3) (/ up 1.6)))))))
+                 (+ 119 (/ up 3)) (- deskmate-desk-height 54 h up 3) (/ up 1.6)))))))
 
-(defun my/pet-desk-svg (state)
-  "STATEを描いたSVGの文字列を返す。キーの説明は `my/pet-desk-draw'。"
+(defun deskmate-desk-svg (state)
+  "STATEを描いたSVGの文字列を返す。キーの説明は `deskmate-desk-draw'。"
   (let* ((mode (or (plist-get state :mode) 'ok))
          (running (plist-get state :running))
-         (w my/pet-desk-width) (h my/pet-desk-height))
+         (w deskmate-desk-width) (h deskmate-desk-height))
     (concat
      (format "<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='%d' height='%d' viewBox='0 0 %d %d'>"
              w h w h)
-     (my/pet-desk--image "desk" 2 0 162 60)
-     (my/pet-desk--tower (not (eq mode 'stopped)) (plist-get state :heat))
-     (my/pet-desk--image "wheel" 10 54 51 56.5)
-     (my/pet-desk--hamster running (or (plist-get state :frame) 0))
-     (my/pet-desk--monitor mode (plist-get state :memory) (plist-get state :blink))
-     (my/pet-desk--papers (or (plist-get state :papers) 0)
+     (deskmate-desk--image "desk" 2 0 162 60)
+     (deskmate-desk--tower (not (eq mode 'stopped)) (plist-get state :heat))
+     (deskmate-desk--image "wheel" 10 54 51 56.5)
+     (deskmate-desk--hamster running (or (plist-get state :frame) 0))
+     (deskmate-desk--monitor mode (plist-get state :memory) (plist-get state :blink))
+     (deskmate-desk--papers (or (plist-get state :papers) 0)
                           (or (plist-get state :tilt) 0)
                           (plist-get state :drop))
-     (unless running (my/pet-desk--sleep-mark (or (plist-get state :zzz) 0)))
+     (unless running (deskmate-desk--sleep-mark (or (plist-get state :zzz) 0)))
      (when running
-       (my/pet-desk--sweat (or (plist-get state :sweat) 0)
+       (deskmate-desk--sweat (or (plist-get state :sweat) 0)
                            (or (plist-get state :sweat-step) 0)))
      "</svg>")))
 
-(defun my/pet-desk-draw (state)
+(defun deskmate-desk-draw (state)
   "STATEを描いた画像を返す。STATEは次のキーを持つplist。どれも省略できる。
 
 :mode       `ok' `stopped'(画面が真っ暗) `alert'(赤い警告)
@@ -184,7 +186,7 @@
 :papers     紙の段階(0から4)
 :tilt       紙の傾き(度)
 :drop       落ちてくる紙の進み(0から5)。nilなら出さない"
-  (create-image (my/pet-desk-svg state) 'svg t :scale 1.0 :ascent 100))
+  (create-image (deskmate-desk-svg state) 'svg t :scale 1.0 :ascent 100))
 
-(provide 'pet-desk-draw)
-;;; pet-desk-draw.el ends here
+(provide 'deskmate-desk-draw)
+;;; deskmate-desk-draw.el ends here

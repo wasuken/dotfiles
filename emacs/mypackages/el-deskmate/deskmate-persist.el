@@ -1,4 +1,4 @@
-;;; elpet-persist.el --- Portable display preferences -*- lexical-binding: t; -*-
+;;; deskmate-persist.el --- Portable display preferences -*- lexical-binding: t; -*-
 
 ;; Version: 0.1.0
 ;; Package-Requires: ((emacs "30.1"))
@@ -34,9 +34,9 @@
 (require 'json)
 (require 'cl-lib)
 
-(defvar elpet-state-file)
+(defvar deskmate-state-file)
 
-(defun elpet--position-record (position area width height)
+(defun deskmate--position-record (position area width height)
   "Normalize POSITION within text AREA for a pet of WIDTH and HEIGHT."
   (when (and position area)
     (pcase-let ((`(,left ,top ,right ,bottom) area))
@@ -45,7 +45,7 @@
             :y (max 0.0 (min 1.0 (/ (float (- (cdr position) top))
                                     (max 1 (- bottom top height)))))))))
 
-(defun elpet--restore-position (record areas width height)
+(defun deskmate--restore-position (record areas width height)
   "Restore normalized RECORD in AREAS, clamping for WIDTH and HEIGHT."
   (when record
     (let* ((pane (plist-get record :pane))
@@ -55,12 +55,12 @@
           (cons (+ left (round (* (plist-get record :x) (max 0 (- right left width)))))
                 (+ top (round (* (plist-get record :y) (max 0 (- bottom top height)))))))))))
 
-(defun elpet--read-preferences ()
+(defun deskmate--read-preferences ()
   "Read validated preferences, ignoring missing or damaged files."
   (condition-case nil
-      (when (and elpet-state-file (file-readable-p elpet-state-file))
+      (when (and deskmate-state-file (file-readable-p deskmate-state-file))
         (let* ((data (with-temp-buffer
-                       (insert-file-contents elpet-state-file)
+                       (insert-file-contents deskmate-state-file)
                        (json-parse-buffer :object-type 'plist :array-type 'list
                                           :false-object nil :null-object nil)))
                (position (plist-get data :position)))
@@ -74,10 +74,10 @@
             data)))
     (error nil)))
 
-(defun elpet--write-preferences (preferences)
+(defun deskmate--write-preferences (preferences)
   "Atomically save PREFERENCES, or report a nonfatal write failure."
-  (when elpet-state-file
-    (let* ((target (expand-file-name elpet-state-file))
+  (when deskmate-state-file
+    (let* ((target (expand-file-name deskmate-state-file))
            (directory (file-name-directory target)) temporary)
       (condition-case err
           (progn
@@ -86,8 +86,8 @@
             (with-temp-file temporary
               (insert (json-serialize preferences :null-object nil :false-object :false)))
             (rename-file temporary target t))
-        (error (message "elpet preferences: %s" (error-message-string err))))
+        (error (message "deskmate preferences: %s" (error-message-string err))))
       (when (and temporary (file-exists-p temporary)) (delete-file temporary)))))
 
-(provide 'elpet-persist)
-;;; elpet-persist.el ends here
+(provide 'deskmate-persist)
+;;; deskmate-persist.el ends here

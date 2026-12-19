@@ -1,5 +1,21 @@
 ;;; deskmate.el --- An animated companion for Emacs -*- lexical-binding: t; -*-
 
+;; Portions derived from elpet (MIT), https://github.com/vritser/elpet
+
+;; Author: wasuken
+;; Version: 0.1.0
+;; Package-Requires: ((emacs "30.1"))
+;; URL: https://github.com/wasuken/dotfiles
+;; Keywords: games, multimedia
+
+;;; Commentary:
+
+;; Display an animated companion with configurable character assets, status
+;; reactions, speech bubbles and optional activity and job plugins.
+;; See README.md for installation and configuration.
+
+;;; Code:
+
 (add-to-list 'load-path
              (expand-file-name "plugins" (file-name-directory (or load-file-name buffer-file-name))))
 (require 'deskmate-custom)

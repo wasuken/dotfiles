@@ -19,16 +19,16 @@
 (defconst deskmate-desk-width 166 "机の小窓の横幅(px)。")
 (defconst deskmate-desk-height 118 "机の小窓の高さ(px)。")
 
-(defvar deskmate-desk--parts (make-hash-table :test #'equal)
+(defvar deskmate--desk-parts (make-hash-table :test #'equal)
   "部品名からbase64文字列への対応。毎回ファイルを読まないため。")
 
-(defconst deskmate-desk--outline
+(defconst deskmate--desk-outline
   "stroke='#1b1b1f' stroke-width='1.8' stroke-linejoin='round'")
 
 (defun deskmate-desk-reload ()
   "部品の画像を読み直す。"
   (interactive)
-  (clrhash deskmate-desk--parts))
+  (clrhash deskmate--desk-parts))
 
 (defun deskmate-desk-available-p ()
   "机を描ける環境なら非nil。"
@@ -40,8 +40,8 @@
                  '("desk" "wheel" "sleep" "run1" "run2" "run3" "run4"
                    "paper1" "paper2" "paper3" "paper4"))))
 
-(defun deskmate-desk--data (name)
-  (or (gethash name deskmate-desk--parts)
+(defun deskmate--desk-data (name)
+  (or (gethash name deskmate--desk-parts)
       (puthash name
                (with-temp-buffer
                  (set-buffer-multibyte nil)
@@ -49,24 +49,24 @@
                   (expand-file-name (concat name ".png") deskmate-desk-directory))
                  (base64-encode-region (point-min) (point-max) t)
                  (buffer-string))
-               deskmate-desk--parts)))
+               deskmate--desk-parts)))
 
-(defun deskmate-desk--image (name x bottom width height &optional transform)
+(defun deskmate--desk-image (name x bottom width height &optional transform)
   "部品NAMEを、左端X、下端BOTTOM(画面の下からの高さ)に置く。"
   (format "<image x='%.1f' y='%.1f' width='%.1f' height='%.1f' %s preserveAspectRatio='none' xlink:href='data:image/png;base64,%s'/>"
           x (- deskmate-desk-height bottom height) width height
           (if transform (format "transform='%s'" transform) "")
-          (deskmate-desk--data name)))
+          (deskmate--desk-data name)))
 
-(defun deskmate-desk--hamster (running frame)
+(defun deskmate--desk-hamster (running frame)
   (if running
       (pcase-let ((`(,name ,w ,h)
                    (nth (mod frame 4) '(("run1" 38.0 22.2) ("run2" 33.0 23.3)
                                         ("run3" 32.6 23.0) ("run4" 34.8 22.9)))))
-        (deskmate-desk--image name (- 36.5 (/ w 2)) 67.4 w h))
-    (deskmate-desk--image "sleep" 24 67.4 25 21.8)))
+        (deskmate--desk-image name (- 36.5 (/ w 2)) 67.4 w h))
+    (deskmate--desk-image "sleep" 24 67.4 25 21.8)))
 
-(defun deskmate-desk--sleep-mark (step)
+(defun deskmate--desk-sleep-mark (step)
   "寝ている印。STEPは0から3で、出ている文字の数。"
   (cl-loop for (x y size text) in '((41 35 11 "Z") (49 27 9 "z") (55 20 8 "z"))
            repeat step
@@ -76,7 +76,7 @@
            concat (format "<text %s fill='#1b2230' stroke='#1b2230' stroke-width='2.6' stroke-linejoin='round'>%s</text><text %s fill='#cfe3ff'>%s</text>"
                           attributes text attributes text)))
 
-(defun deskmate-desk--sweat (count step)
+(defun deskmate--desk-sweat (count step)
   "汗をCOUNT滴描く。STEPは0から4で、飛んだ距離。"
   (cl-loop for (x y) in '((30 30) (24 34) (27 25))
            for index from 0
@@ -85,7 +85,7 @@
            concat (format "<path transform='translate(%d %d) scale(1.5)' d='M0 0q3 4 0 5q-3-1 0-5' fill='#8fd3ff' stroke='#1b2230' stroke-width='.7' opacity='%.1f'/>"
                           (- x s) (+ y s) (- 1 (* s 0.18)))))
 
-(defun deskmate-desk--pie (percent)
+(defun deskmate--desk-pie (percent)
   (let* ((value (max 0 (min 100 percent)))
          (color (cond ((>= value 90) "#e05a4f") ((>= value 70) "#e0b341") (t "#4fb477")))
          (angle (* value 3.6 (/ float-pi 180))))
@@ -96,8 +96,8 @@
                       (if (> value 50) 1 0) (* 12 (sin angle)) (* -12 (cos angle)) color))
             "<circle r='12' fill='none' stroke='#f2f2f2'/>")))
 
-(defun deskmate-desk--monitor (mode memory blink)
-  (let ((line deskmate-desk--outline))
+(defun deskmate--desk-monitor (mode memory blink)
+  (let ((line deskmate--desk-outline))
     (concat
      "<g transform='translate(57 12.5)'>"
      "<path d='M26 37h8v10h-8z' fill='#77757a' " line "/>"
@@ -114,13 +114,13 @@
        ('alert "<path d='M30 9L41 30H19Z' fill='#ffe08a' stroke='#1b1b1f' stroke-width='1.6' stroke-linejoin='round'/><path d='M30 16v7M30 26v1.5' stroke='#1b1b1f' stroke-width='2.4' stroke-linecap='round'/>")
        ('stopped "")
        (_ (if memory
-              (concat "<g transform='translate(30 19.5)'>" (deskmate-desk--pie memory) "</g>")
+              (concat "<g transform='translate(30 19.5)'>" (deskmate--desk-pie memory) "</g>")
             "")))
      "</g>")))
 
-(defun deskmate-desk--tower (on heat)
+(defun deskmate--desk-tower (on heat)
   "PC本体。HEATは排熱の進み(0から7)かnil。"
-  (let ((line deskmate-desk--outline))
+  (let ((line deskmate--desk-outline))
     (concat
      "<g transform='translate(28 80)'>"
      "<rect x='1' y='1' width='18' height='36' rx='1.5' fill='#55565b' " line "/>"
@@ -136,11 +136,11 @@
                 concat (concat "<path " path " stroke='#7a1d10' stroke-width='3.4'/>"
                                "<path " path " stroke='#ffe9c7' stroke-width='2'/>"))))))
 
-(defun deskmate-desk--papers (level tilt drop)
+(defun deskmate--desk-papers (level tilt drop)
   (pcase-let ((`(,w ,h) (nth level '((0 0) (34 7.9) (33 12.2) (32 27.6) (35 40.8)))))
     (concat
      (when (> level 0)
-       (deskmate-desk--image (format "paper%d" level) 120 54 w h
+       (deskmate--desk-image (format "paper%d" level) 120 54 w h
                            (unless (zerop tilt)
                              (format "rotate(%s %.1f %d)" tilt (+ 120 (/ w 2.0))
                                      (- deskmate-desk-height 54)))))
@@ -157,17 +157,17 @@
     (concat
      (format "<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='%d' height='%d' viewBox='0 0 %d %d'>"
              w h w h)
-     (deskmate-desk--image "desk" 2 0 162 60)
-     (deskmate-desk--tower (not (eq mode 'stopped)) (plist-get state :heat))
-     (deskmate-desk--image "wheel" 10 54 51 56.5)
-     (deskmate-desk--hamster running (or (plist-get state :frame) 0))
-     (deskmate-desk--monitor mode (plist-get state :memory) (plist-get state :blink))
-     (deskmate-desk--papers (or (plist-get state :papers) 0)
+     (deskmate--desk-image "desk" 2 0 162 60)
+     (deskmate--desk-tower (not (eq mode 'stopped)) (plist-get state :heat))
+     (deskmate--desk-image "wheel" 10 54 51 56.5)
+     (deskmate--desk-hamster running (or (plist-get state :frame) 0))
+     (deskmate--desk-monitor mode (plist-get state :memory) (plist-get state :blink))
+     (deskmate--desk-papers (or (plist-get state :papers) 0)
                           (or (plist-get state :tilt) 0)
                           (plist-get state :drop))
-     (unless running (deskmate-desk--sleep-mark (or (plist-get state :zzz) 0)))
+     (unless running (deskmate--desk-sleep-mark (or (plist-get state :zzz) 0)))
      (when running
-       (deskmate-desk--sweat (or (plist-get state :sweat) 0)
+       (deskmate--desk-sweat (or (plist-get state :sweat) 0)
                            (or (plist-get state :sweat-step) 0)))
      "</svg>")))
 

@@ -1,5 +1,7 @@
 ;;; deskmate-custom.el --- Companion customization -*- lexical-binding: t; -*-
 
+;; Portions derived from elpet (MIT), https://github.com/vritser/elpet
+
 (defconst deskmate-version "0.1.0"
   "Version of the loaded deskmate package.")
 

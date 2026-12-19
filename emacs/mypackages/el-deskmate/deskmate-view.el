@@ -1,5 +1,7 @@
 ;;; deskmate-view.el --- Companion display and animations -*- lexical-binding: t; -*-
 
+;; Portions derived from elpet (MIT), https://github.com/vritser/elpet
+
 (require 'cl-lib)
 (require 'image)
 (require 'compile)

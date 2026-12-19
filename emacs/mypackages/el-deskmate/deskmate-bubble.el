@@ -1,5 +1,7 @@
 ;;; deskmate-bubble.el --- Speech bubble layout and rendering -*- lexical-binding: t; -*-
 
+;; Portions derived from elpet (MIT), https://github.com/vritser/elpet
+
 (require 'cl-lib)
 (require 'svg)
 (require 'image)

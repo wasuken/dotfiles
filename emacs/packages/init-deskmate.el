@@ -118,7 +118,7 @@
 
   (defconst my/pet-wheel-events
     '([wheel-up] [wheel-down] [wheel-left] [wheel-right]
-  	[mouse-4] [mouse-5] [mouse-6] [mouse-7])
+      [mouse-4] [mouse-5] [mouse-6] [mouse-7])
     "ペットと机でスクロールさせないマウス操作。")
 
   (defun my/pet-start ()

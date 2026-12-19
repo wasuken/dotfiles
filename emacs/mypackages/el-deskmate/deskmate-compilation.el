@@ -1,5 +1,7 @@
 ;;; deskmate-compilation.el --- Local activity adapter -*- lexical-binding: t; -*-
 
+;; Portions derived from elpet (MIT), https://github.com/vritser/elpet
+
 ;; Version: 0.1.0
 ;; Package-Requires: ((emacs "30.1"))
 ;; SPDX-License-Identifier: MIT

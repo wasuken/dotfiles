@@ -11,14 +11,13 @@
 
 (require 'subr-x)
 
-(defvar dotfiles-emacs-dir)
-
 (when (and (bound-and-true-p my/pet-enabled)
            (>= emacs-major-version 30)
-           (let ((directory (expand-file-name "mypackages/el-deskmate/" dotfiles-emacs-dir)))
-             (when (file-readable-p (expand-file-name "deskmate.el" directory))
-               (add-to-list 'load-path directory)
-               (require 'deskmate))))
+           (with-demoted-errors "deskmate を読み込めない: %S"
+             (straight-use-package
+              '(deskmate :type git :host github :repo "wasuken/el-deskmate"
+                         :files ("*.el" ("plugins" "plugins/*.el"))))
+             (require 'deskmate)))
   (setq deskmate-jobs '(system disk reboot pacman))
   (setq deskmate-rules
         '((temp-danger (system temp >= 95) notify

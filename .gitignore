@@ -8,5 +8,4 @@ emacs/mypackages/*
 emacs/local.el
 emacs/core/local.el
 !emacs/mypackages/.gitkeep
-!emacs/mypackages/el-deskmate/
 *.elc

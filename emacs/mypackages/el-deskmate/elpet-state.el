@@ -162,17 +162,6 @@ Long messages remain complete in history, independent of the bubble preview."
         (elpet--publish instance (list :kind 'message :id (plist-get message :id)))
         (plist-get message :id)))))
 
-(defun my/pet-fix-replay (pet &rest _)
-  "クリックの反応が1秒ごとに最初から再生されるelpetのバグを避ける。
-elpet (df03574) は再生済みの印 `:rendered' を保存できていない。
-PETの各依頼に先に項目を作っておくと、正しく保存される。"
-  (let ((requests (elpet-instance-requests pet)))
-    (dolist (id (hash-table-keys requests))
-      (let ((request (gethash id requests)))
-        (unless (plist-member request :rendered)
-          (puthash id (append request (list :rendered nil :actual-animation nil))
-                   requests))))))
-
 (defun elpet--request (pet state seconds &optional animation source)
   "Request STATE in PET for SECONDS, optionally ANIMATION and SOURCE."
   (unless (and (memq state elpet--states) (numberp seconds) (> seconds 0))
@@ -180,6 +169,7 @@ PETの各依頼に先に項目を作っておくと、正しく保存される�
   (let* ((id (elpet--new-id pet "play"))
          (request (list :id id :source (or source "manual") :state state
                         :animation animation :status 'accepted
+                        :rendered nil :actual-animation nil
                         :priority (if (null source) 80
                                     (or (plist-get (gethash source (elpet-instance-sources pet))
                                                    :priority) 40))
@@ -193,7 +183,6 @@ PETの各依頼に先に項目を作っておくと、正しく保存される�
              (elpet-instance-requests pet))
     (puthash id request (elpet-instance-requests pet))
     (elpet--publish pet (list :kind 'playback :id id :status 'accepted))
-    (my/pet-fix-replay pet)
     id))
 
 (defun elpet-cancel (id &optional pet)

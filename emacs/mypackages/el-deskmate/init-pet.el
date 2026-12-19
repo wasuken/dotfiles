@@ -61,9 +61,7 @@
         (if (file-readable-p my/pet-pack-file)
             my/pet-pack-file
           my/pet-fallback-pack-file))
-  ;; elpetの内部変数。更新で無くなったら中国語に戻るだけにしておく。
-  (when (boundp 'elpet--labels)
-    (setq elpet--labels my/pet-labels)))
+  (setq elpet-labels my/pet-labels))
 
 (defun my/pet-clean-buffer ()
   "全バッファ共通の飾り(行番号、現在行の強調、タブ)をペットには出さない。"
@@ -76,21 +74,22 @@
 (with-eval-after-load 'tab-line
   (add-to-list 'tab-line-exclude-modes 'elpet-view-mode))
 
-(defvar elpet--default-instance)
+(declare-function elpet-default-instance "elpet-model")
 (defvar elpet-pack-file)
-(defvar elpet--labels)
+(defvar elpet-labels)
 (defvar elpet-view-mode-map)
 (declare-function elpet-mode "elpet")
-(declare-function my/pet--sync-plugins "pet/pet-core")
+(declare-function my/pet-sync-plugins "pet/pet-core")
 (declare-function elpet-instance-view "elpet-model")
 (declare-function elpet-view-frame "elpet-render")
-(declare-function my/pet-desk--clean-frame "pet/pet-desk")
+(declare-function my/pet-desk-clean-frame "pet/pet-desk")
 
 (defun my/pet-clean-frame (&rest _)
   "ペットの小窓の枠と余白を消す。
 フレーム名は `beframe' が付け替えるので、elpetが持つ小窓を直接見る。"
   (when-let* (((bound-and-true-p elpet-mode))
-              (view (elpet-instance-view elpet--default-instance))
+              (instance (elpet-default-instance))
+              (view (elpet-instance-view instance))
               (frame (elpet-view-frame view))
               ((frame-live-p frame)))
     (modify-frame-parameters frame '((internal-border-width . 0)
@@ -98,8 +97,8 @@
                                      (right-divider-width . 0)
                                      (bottom-divider-width . 0)
                                      (scroll-bar-width . 0))))
-  (when (fboundp 'my/pet-desk--clean-frame)
-    (my/pet-desk--clean-frame)))
+  (when (fboundp 'my/pet-desk-clean-frame)
+    (my/pet-desk-clean-frame)))
 
 (defconst my/pet-wheel-events
   '([wheel-up] [wheel-down] [wheel-left] [wheel-right]
@@ -148,8 +147,8 @@
     (dolist (key my/pet-wheel-events)
       (define-key elpet-view-mode-map key #'ignore))
     (require 'pet-core "pet/pet-core")
-    (add-hook 'elpet-mode-hook #'my/pet--sync-plugins)
-    (my/pet--sync-plugins)))
+    (add-hook 'elpet-mode-hook #'my/pet-sync-plugins)
+    (my/pet-sync-plugins)))
 
 (provide 'init-pet)
 ;;; init-pet.el ends here

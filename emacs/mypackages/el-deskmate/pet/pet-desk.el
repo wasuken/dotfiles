@@ -167,7 +167,7 @@
             (vertical-scroll-bars . nil) (horizontal-scroll-bars . nil)
             (min-width . 1) (min-height . 1))))
 
-(defun my/pet-desk--clean-frame ()
+(defun my/pet-desk-clean-frame ()
   (when (frame-live-p my/pet-desk--frame)
     (modify-frame-parameters my/pet-desk--frame my/pet-desk--padding)))
 

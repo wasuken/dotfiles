@@ -21,7 +21,7 @@
 (defun my/pet-ghostel--announce (job)
   (let ((id (symbol-name (gensym "ghostel-"))))
     (setf (my/pet-ghostel--job-id job) id)
-    (my/pet--emit my/pet-ghostel--source 'started id)))
+    (my/pet-emit-source my/pet-ghostel--source 'started id)))
 
 (defun my/pet-ghostel--check (buffer job)
   (when (and (buffer-live-p buffer) (eq (gethash buffer my/pet-ghostel--jobs) job))
@@ -67,7 +67,7 @@
                  (setq my/pet-ghostel--pending (delq timer my/pet-ghostel--pending))
                  (unless (my/pet-ghostel--job-id job)
                    (my/pet-ghostel--announce job))
-                 (my/pet--emit my/pet-ghostel--source
+                 (my/pet-emit-source my/pet-ghostel--source
                                (cond ((or (null status) (eql status 130)) 'cancelled)
                                      ((eql status 0) 'finished)
                                      (t 'failed))
@@ -78,7 +78,7 @@
   (my/pet-ghostel--finish (current-buffer) nil t))
 
 (defun my/pet-ghostel--on ()
-  (setq my/pet-ghostel--source (my/pet--open-source "ghostel"))
+  (setq my/pet-ghostel--source (my/pet-open-source "ghostel"))
   (add-hook 'ghostel-command-start-functions #'my/pet-ghostel--start)
   (add-hook 'ghostel-command-finish-functions #'my/pet-ghostel--finish))
 
@@ -88,7 +88,7 @@
   (maphash #'my/pet-ghostel--forget my/pet-ghostel--jobs)
   (mapc #'cancel-timer my/pet-ghostel--pending)
   (setq my/pet-ghostel--pending nil)
-  (my/pet--close-source my/pet-ghostel--source)
+  (my/pet-close-source my/pet-ghostel--source)
   (setq my/pet-ghostel--source nil))
 
 (my/pet-define-plugin 'ghostel :on #'my/pet-ghostel--on :off #'my/pet-ghostel--off)

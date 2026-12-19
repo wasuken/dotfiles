@@ -60,6 +60,10 @@
                         (t (gethash pet elpet--instances)))))
     (and instance (elpet-instance-alive instance) instance)))
 
+(defun elpet-default-instance ()
+  "Return the live default instance, or nil."
+  (elpet--resolve nil))
+
 (defun elpet-create (&optional id)
   "Create a model instance named ID and return its handle.
 This does not open a window.  `elpet-mode' attaches the default display.

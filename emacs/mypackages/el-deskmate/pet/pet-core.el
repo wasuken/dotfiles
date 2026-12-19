@@ -59,7 +59,7 @@
     (when (fboundp 'my/pet--top-sync)
       (my/pet--top-sync nil)))))
 
-(defun my/pet--sync-plugins ()
+(defun my/pet-sync-plugins ()
   (when (and (bound-and-true-p elpet-mode) (not my/pet--running))
     (let ((my/pet--watchdog-starting t))
       (dolist (name (delete-dups (copy-sequence my/pet-plugins)))
@@ -78,14 +78,14 @@
 (cl-defstruct (my/pet--source (:constructor my/pet--make-source))
   id epoch (sequence 0))
 
-(defun my/pet--open-source (id)
+(defun my/pet-open-source (id)
   (my/pet--make-source :id id :epoch (elpet-register-source id)))
 
-(defun my/pet--close-source (source)
+(defun my/pet-close-source (source)
   (when source
     (elpet-unregister-source (my/pet--source-id source))))
 
-(defun my/pet--emit (source kind activity)
+(defun my/pet-emit-source (source kind activity)
   (let ((sequence (cl-incf (my/pet--source-sequence source))))
     (elpet-emit (list :schema-version 1
                      :pet-id (plist-get (elpet-snapshot) :id)

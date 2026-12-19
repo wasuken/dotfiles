@@ -118,7 +118,7 @@
          (when (and (not id) long-enough (my/pet-process--watch-p process))
            (setq id (symbol-name (gensym "process-")))
            (setf (my/pet-process--job-id job) id)
-           (my/pet--emit my/pet-process--source 'started id))
+           (my/pet-emit-source my/pet-process--source 'started id))
          (cond
           (end
            (my/pet-process--forget process job)
@@ -127,17 +127,17 @@
                ;; elpetは作業中より失敗を優先するので、全件が終わってから失敗を伝える。
                (if (eq result 'failed)
                    (push id my/pet-process--failures)
-                 (my/pet--emit my/pet-process--source result id)))))
+                 (my/pet-emit-source my/pet-process--source result id)))))
           (id (setq working t))
           (long-enough (my/pet-process--forget process job)))))
      my/pet-process--jobs)
     (unless working
       (dolist (id (nreverse my/pet-process--failures))
-        (my/pet--emit my/pet-process--source 'failed id))
+        (my/pet-emit-source my/pet-process--source 'failed id))
       (setq my/pet-process--failures nil))))
 
 (defun my/pet-process--on ()
-  (setq my/pet-process--source (my/pet--open-source "process"))
+  (setq my/pet-process--source (my/pet-open-source "process"))
   ;; 作成時刻と終了通知を記録して、ポーリングの間だけで終わった仕事も拾う。
   (advice-add 'set-process-sentinel :around #'my/pet-process--set-sentinel)
   (advice-add 'process-sentinel :around #'my/pet-process--get-sentinel)
@@ -157,7 +157,7 @@
   (advice-remove 'set-process-sentinel #'my/pet-process--set-sentinel)
   (advice-remove 'process-sentinel #'my/pet-process--get-sentinel)
   (setq my/pet-process--failures nil)
-  (my/pet--close-source my/pet-process--source)
+  (my/pet-close-source my/pet-process--source)
   (setq my/pet-process--source nil))
 
 (my/pet-define-plugin 'process :on #'my/pet-process--on :off #'my/pet-process--off)

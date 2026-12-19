@@ -111,10 +111,12 @@ Unknown or modified GIFs are displayed in full to avoid clipping artwork."
   "Whether compilation processes drive the pet's working and result states."
   :type 'boolean)
 
-(defconst elpet--labels
+(defcustom elpet-labels
   '((idle . "陪你摸鱼") (sleeping . "打个盹…") (thinking . "让我想想…")
     (working . "一起加油！") (waiting . "等你回来") (success . "完成啦！")
-    (error . "再试一次吧") (happy . "摸摸头～")))
+    (error . "再试一次吧") (happy . "摸摸头～"))
+  "Labels displayed for each companion state."
+  :type '(alist :key-type symbol :value-type string))
 
 (defvar elpet-mode nil)
 (defvar elpet--last-display-error nil)
@@ -627,7 +629,7 @@ Short messages use only the height they need."
   (let* ((name (or name (elpet--choose state)))
          (message (and (elpet--resolve nil)
                        (elpet--best-message elpet--default-instance (elpet--now))))
-         (text (or (plist-get message :text) (alist-get state elpet--labels) "陪着你"))
+         (text (or (plist-get message :text) (alist-get state elpet-labels) "陪着你"))
          (file (elpet--asset name))
          (image (if (equal (downcase (or (file-name-extension file) "")) "gif")
                     (create-image file 'gif nil :width elpet-width :ascent 'center :scale 1)
@@ -646,6 +648,10 @@ Short messages use only the height they need."
                (or (null elpet--default-instance) (elpet--display-visible-p))
                (eq (plist-get (cdr image) :type) 'gif))
       (elpet--resume-animation))))
+
+(defcustom elpet-after-draw-functions nil
+  "Functions called with the child frame after each redraw."
+  :type 'hook)
 
 (defun elpet--draw ()
   "Redraw the current bubble and image without restarting animation."
@@ -673,7 +679,8 @@ Short messages use only the height they need."
                              (if elpet--bubble-action "Click to open the conversation."
                                "Click to pet.")))))
             (goto-char (point-min))))
-        (elpet--resize)))
+        (elpet--resize))
+  (run-hook-with-args 'elpet-after-draw-functions elpet--frame))
 
 (defun elpet--effective-state (now idle-seconds)
   "Resolve the state at NOW given IDLE-SECONDS of user inactivity."
@@ -843,7 +850,7 @@ Side-window mode uses normal click bindings and cannot be dragged."
                   (state (elpet--effective-state now (if idle (float-time idle) 0)))
                   (message (and (elpet--resolve nil)
                                 (elpet--best-message elpet--default-instance now)))
-                  (text (or (plist-get message :text) (alist-get state elpet--labels)))
+                  (text (or (plist-get message :text) (alist-get state elpet-labels)))
                   (visible (and (not elpet--hidden)
                                 (eq (frame-visible-p elpet--parent) t)))
                   (request (elpet--current-request))

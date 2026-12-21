@@ -97,8 +97,12 @@ mermaid.initialize({
       (browse-url-of-file file))))
 
 (use-package markdown-mermaid
-  :bind (:map markdown-ts-mode-map
-              ("C-c d" . markdown-mermaid-preview)))
+  :commands markdown-mermaid-preview
+  :init
+  (with-eval-after-load 'markdown-ts-mode
+    (keymap-set markdown-ts-mode-map "C-c d" #'markdown-mermaid-preview))
+  (with-eval-after-load 'markdown-mode
+    (keymap-set markdown-mode-map "C-c d" #'markdown-mermaid-preview)))
 
 (defun my/markdown-toc-without-lsp (fn &rest args)
   "Suspend active language clients during FN and restore them on errors."

@@ -110,56 +110,15 @@
 (use-package pyvenv
   :defer t)
 
-(defvar my/python-play-venv (expand-file-name "~/.venvs/play"))
-
-(defun my/python-play-ensure (&rest _)
-  "検証用venvが無ければ作り、インタプリタを設定する。"
-  (let ((python (expand-file-name "bin/python" my/python-play-venv)))
-    (unless (file-executable-p python)
-      (message "Creating venv: %s" my/python-play-venv)
-      (make-directory (file-name-directory my/python-play-venv) t)
-      (unless (zerop (call-process "python3" nil nil nil
-                                   "-m" "venv" my/python-play-venv))
-        (user-error "venvの作成に失敗しました: %s" my/python-play-venv)))
-    (setq python-shell-interpreter python)))
-
-(defun my/pip-install (pkg)
-  "検証用venvにパッケージを入れる。"
-  (interactive "sPackage: ")
-  (my/python-play-ensure)
-  (compile (format "%s/bin/pip install %s"
-                   my/python-play-venv
-                   (shell-quote-argument pkg))))
-
-(advice-add 'run-python :before #'my/python-play-ensure)
-
-(defun my/pip-list ()
-  "検証用venvのパッケージ一覧を表示する。"
-  (interactive)
-  (my/python-play-ensure)
-  (compile (format "%s/bin/pip list" my/python-play-venv)))
-
-(defun my/pip-uninstall (pkg)
-  "検証用venvからパッケージを削除する。"
-  (interactive
-   (list (completing-read
-          "Uninstall: "
-          (mapcar (lambda (line) (car (split-string line "==")))
-                  (split-string
-                   (shell-command-to-string
-                    (format "%s/bin/pip list --format=freeze"
-                            my/python-play-venv))
-                   "\n" t)))))
-  (my/python-play-ensure)
-  (compile (format "%s/bin/pip uninstall -y %s"
-                   my/python-play-venv
-                   (shell-quote-argument pkg))))
-
-(with-eval-after-load 'python
-  (define-key inferior-python-mode-map (kbd "C-c i") #'my/pip-install)
-  (define-key inferior-python-mode-map (kbd "C-c u") #'my/pip-uninstall)
-  (define-key inferior-python-mode-map (kbd "C-c l") #'my/pip-list)
-  (define-key inferior-python-mode-map (kbd "C-c r") #'my/run-python-restart))
+(use-package python-play
+  :straight (python-play :type git :host github :repo "wasuken/python-play")
+  :config
+  (python-play-mode 1)
+  (with-eval-after-load 'python
+    (define-key inferior-python-mode-map (kbd "C-c i") #'python-play-install)
+    (define-key inferior-python-mode-map (kbd "C-c u") #'python-play-uninstall)
+    (define-key inferior-python-mode-map (kbd "C-c l") #'python-play-list)
+    (define-key inferior-python-mode-map (kbd "C-c r") #'python-play-restart)))
 
 ;; Lisp
 (use-package slime-company

@@ -167,6 +167,25 @@
 (use-package go-mode
   :defer t)
 
+(use-package go-playground
+  :straight t
+  :commands (go-playground go-playground-download)
+  :custom
+  ;; GOPATHの外でも動くよう、モジュール名を固定する
+  (go-playground-basedir (expand-file-name "~/.go-playground"))
+  (go-playground-init-command "go mod init play"))
+
+(with-eval-after-load 'eglot
+  (add-to-list 'eglot-server-programs
+               '((go-mode go-ts-mode) . ("gopls"))))
+
+(add-hook 'go-mode-hook #'eglot-ensure)
+(defun my/go-playground-start-eglot (&rest _)
+  (eglot-ensure))
+
+(advice-add 'go-playground :after #'my/go-playground-start-eglot)
+(advice-add 'go-playground-download :after #'my/go-playground-start-eglot)
+
 ;; gofmt-before-save は (eq major-mode 'go-mode) を直接チェックしており
 ;; go-ts-mode では発火しないため、derived-mode-p で判定する自前関数を使う。
 (setq gofmt-command "goimports")  ; gofmtの代わりにgoimportsを使う
